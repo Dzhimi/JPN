@@ -867,8 +867,31 @@ class MainActivity : Activity() {
                     return@setPositiveButton
                 }
                 val subscriptionUrl = "https://$host:$port/$uid"
+                val previousUrl = preferences.getString(KEY_SUBSCRIPTION_URL, savedUrl).orEmpty()
+                val previousNodes = preferences.getString(KEY_SAVED_NODES, null)
+
+                // Hide old servers while the edited subscription is being verified.
                 subscriptionInput.setText(subscriptionUrl)
-                loadSubscription()
+                nodes.clear()
+                preferences.edit()
+                    .putString(KEY_SAVED_NODES, "[]")
+                    .apply()
+                renderNodes()
+
+                loadSubscription(
+                    requireServers = true,
+                    onFailure = { errorMessage ->
+                        // Roll back the URL and the exact previously saved server list.
+                        preferences.edit().apply {
+                            putString(KEY_SUBSCRIPTION_URL, previousUrl)
+                            if (previousNodes == null) remove(KEY_SAVED_NODES)
+                            else putString(KEY_SAVED_NODES, previousNodes)
+                        }.apply()
+                        subscriptionInput.setText(previousUrl)
+                        restoreSavedSubscription()
+                        setStatus("Ошибка подписки: $errorMessage")
+                    }
+                )
             }
             .show()
     }
@@ -899,8 +922,14 @@ class MainActivity : Activity() {
         setPadding(dp(12), dp(12), 0, dp(4))
     }
 
-    private fun loadSubscription() {
-        if (blockManagementActionWhileTurn()) return
+    private fun loadSubscription(
+        requireServers: Boolean = false,
+        onFailure: ((String) -> Unit)? = null
+    ) {
+        if (blockManagementActionWhileTurn()) {
+            onFailure?.invoke("изменение подписки сейчас недоступно")
+            return
+        }
         val subscriptionUrl = subscriptionInput.text.toString().trim()
         val parsedUrl = runCatching { URL(subscriptionUrl) }.getOrNull()
         if (parsedUrl == null || parsedUrl.protocol != "https") {
@@ -924,6 +953,9 @@ class MainActivity : Activity() {
                     downloadedSubscriptionMetadata?.let { JSONObject(it) }
                 }.getOrNull()
                 val imported = parseSubscriptionEntries(subscriptionText, subscriptionMetadata)
+                if (requireServers && imported.isEmpty()) {
+                    throw IllegalStateException("новая подписка не содержит серверов")
+                }
                 mainHandler.post {
                     nodes.clear()
                     nodes.addAll(imported)
@@ -945,7 +977,9 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     loadSubscriptionButton.isEnabled = true
-                    setStatus("Ошибка подписки: ${error.message ?: "не удалось загрузить"}")
+                    val errorMessage = error.message ?: "не удалось загрузить"
+                    if (onFailure != null) onFailure.invoke(errorMessage)
+                    else setStatus("Ошибка подписки: $errorMessage")
                 }
             }
         }.start()
