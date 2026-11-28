@@ -99,11 +99,11 @@ class SettingsMenuActivity : Activity() {
         addSubItem(tunItems, "Маршрутизация сайтов", textColor, secondaryColor) {
             startActivity(Intent(this, SiteRoutingActivity::class.java))
         }
-        addDivider(tunItems, borderColor)
-        addSubItem(tunItems, "Автообновление", textColor, secondaryColor) {
+        content.addView(tunItems, sectionParams())
+        addDivider(generalItems, borderColor)
+        addSubItem(generalItems, "Автообновление", textColor, secondaryColor) {
             startActivity(Intent(this, AutoUpdateMenuActivity::class.java))
         }
-        content.addView(tunItems, sectionParams())
 
         content.addView(sectionTitle("Настройки TURN режима", textColor).apply {
             setPadding(0, dp(18), 0, dp(10))
