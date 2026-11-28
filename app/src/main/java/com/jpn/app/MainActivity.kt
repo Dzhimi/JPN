@@ -118,6 +118,7 @@ class MainActivity : Activity() {
     private lateinit var refreshSubscriptionButton: ImageButton
     private lateinit var pingButton: ImageButton
     private lateinit var addSubscriptionButton: Button
+    private lateinit var addSubscriptionArea: LinearLayout
     private var pendingXrayConfig: String? = null
     private var pendingSelectedOutbound: JSONObject? = null
     private var pendingSelectedName: String? = null
@@ -775,7 +776,7 @@ class MainActivity : Activity() {
                 }.show()
             }
         }
-        val addSubscriptionArea = LinearLayout(this).apply {
+        addSubscriptionArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             clipChildren = false
@@ -1749,7 +1750,9 @@ class MainActivity : Activity() {
         wireGuardNodesContainer.visibility = if (wireGuardNodeIndices.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         wireGuardNodesContainer.alpha = if (hasVkCallLink()) 1f else 0.45f
         if (::addSubscriptionButton.isInitialized) {
-            addSubscriptionButton.visibility = if (nodes.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+            val addSubscriptionVisibility = if (nodes.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+            addSubscriptionButton.visibility = addSubscriptionVisibility
+            addSubscriptionArea.visibility = addSubscriptionVisibility
         }
         (nodesContainer.parent as? android.view.View)?.visibility =
             if (nodes.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
