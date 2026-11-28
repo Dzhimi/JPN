@@ -933,7 +933,9 @@ class MainActivity : Activity() {
         val subscriptionUrl = subscriptionInput.text.toString().trim()
         val parsedUrl = runCatching { URL(subscriptionUrl) }.getOrNull()
         if (parsedUrl == null || parsedUrl.protocol != "https") {
-            setStatus("Укажи корректную HTTPS-ссылку на подписку")
+            val errorMessage = "укажи корректную HTTPS-ссылку на подписку"
+            if (onFailure != null) onFailure.invoke(errorMessage)
+            else setStatus("Укажи корректную HTTPS-ссылку на подписку")
             return
         }
 
