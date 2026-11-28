@@ -595,6 +595,21 @@ class MainActivity : Activity() {
                         confirmDeleteSubscription()
                     }
                 }
+                val editRow = TextView(this@MainActivity).apply {
+                    text = "Редактировать"
+                    textSize = 14f
+                    setTextColor(0xFF202124.toInt())
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                    minHeight = dp(48)
+                    background = selectableItemBackground()
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        popupWindow.dismiss()
+                        showEditSubscriptionDialog()
+                    }
+                }
+                popupContent.addView(editRow)
                 popupContent.addView(deleteRow)
                 popupWindow = android.widget.PopupWindow(
                     popupContent, dp(280), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true
@@ -791,6 +806,28 @@ class MainActivity : Activity() {
         }
         setContentView(screen)
         if (!launchedFromQuickSettings) JpnTheme.apply(this, screen)
+    }
+
+    private fun showEditSubscriptionDialog() {
+        val savedUrl = preferences.getString(KEY_SUBSCRIPTION_URL, "").orEmpty()
+        val input = EditText(this).apply {
+            hint = "https://адрес-подписки"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_URI
+            setText(savedUrl)
+            setSelection(text.length)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Редактировать подписку")
+            .setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                subscriptionInput.setText(input.text.toString().trim())
+                loadSubscription()
+            }
+            .show()
     }
 
     private fun showManualSubscriptionDialog() {
