@@ -283,32 +283,13 @@ jobs:
           cp libXray.aar ../app/libs/libXray.aar
           test -s ../app/libs/libXray.aar
 
-      - name: Verify release signing secrets
-        env:
-          JPN_KEYSTORE_BASE64: ${{ secrets.JPN_KEYSTORE_BASE64 }}
-          JPN_KEYSTORE_PASSWORD: ${{ secrets.JPN_KEYSTORE_PASSWORD }}
-          JPN_KEY_ALIAS: ${{ secrets.JPN_KEY_ALIAS }}
-          JPN_KEY_PASSWORD: ${{ secrets.JPN_KEY_PASSWORD }}
-        run: |
-          test -n "$JPN_KEYSTORE_BASE64" || { echo "Missing GitHub Secret: JPN_KEYSTORE_BASE64"; exit 1; }
-          test -n "$JPN_KEYSTORE_PASSWORD" || { echo "Missing GitHub Secret: JPN_KEYSTORE_PASSWORD"; exit 1; }
-          test -n "$JPN_KEY_ALIAS" || { echo "Missing GitHub Secret: JPN_KEY_ALIAS"; exit 1; }
-          test -n "$JPN_KEY_PASSWORD" || { echo "Missing GitHub Secret: JPN_KEY_PASSWORD"; exit 1; }
-          echo "$JPN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jpn-release.keystore"
-          test -s "$RUNNER_TEMP/jpn-release.keystore"
-
-      - name: Build signed release APK
-        env:
-          JPN_KEYSTORE_PATH: ${{ runner.temp }}/jpn-release.keystore
-          JPN_KEYSTORE_PASSWORD: ${{ secrets.JPN_KEYSTORE_PASSWORD }}
-          JPN_KEY_ALIAS: ${{ secrets.JPN_KEY_ALIAS }}
-          JPN_KEY_PASSWORD: ${{ secrets.JPN_KEY_PASSWORD }}
+      - name: Build release APK
         run: gradle --no-daemon assembleRelease
 
-      - name: Upload signed release APK
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: JPN-1.3.5-release
-          path: app/build/outputs/apk/release/app-release.apk
+          name: JPN-1.3.5-unsigned-release
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 30
