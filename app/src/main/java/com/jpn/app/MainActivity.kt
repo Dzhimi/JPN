@@ -354,7 +354,7 @@ class MainActivity : Activity() {
         pingGWarningShown = true
         val warning = android.app.AlertDialog.Builder(this)
             .setTitle("Внимание")
-            .setMessage("Возможно включён белый список, пользуйся только TURN серверами")
+            .setMessage("Возможно включен белый список. Проверь задержку TUN серверов. Если ни один не отвечает то используй TURN сервера")
             .setPositiveButton("Понятно", null)
             .create()
         startupDialogShowing = true
@@ -739,16 +739,23 @@ class MainActivity : Activity() {
 
         addSubscriptionButton = Button(this).apply {
             text = "+"
-            textSize = 30f
+            textSize = 64f
             minWidth = 0
             minimumWidth = 0
-            setPadding(0, 0, 0, dp(3))
+            minHeight = 0
+            minimumHeight = 0
+            setPadding(0, 0, 0, dp(6))
             contentDescription = "Добавить подписку"
-            setTextColor(android.graphics.Color.WHITE)
+            setTextColor(if (JpnTheme.isDark(this@MainActivity)) 0xFFAAA4E0.toInt() else 0xFF244A83.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0xFFE1E3F7.toInt())
+                setColor(JpnTheme.surface(this@MainActivity))
+                setStroke(dp(1), JpnTheme.border(this@MainActivity))
             }
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            elevation = 0f
+            stateListAnimator = null
             setOnClickListener { anchor ->
                 android.widget.PopupMenu(this@MainActivity, anchor).apply {
                     menu.add("Ввести ссылку вручную").setOnMenuItemClickListener {
@@ -768,6 +775,29 @@ class MainActivity : Activity() {
                 }.show()
             }
         }
+        val addSubscriptionArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            clipChildren = false
+            clipToPadding = false
+            addView(addSubscriptionButton, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Добавить подписку"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(JpnTheme.textPrimary(this@MainActivity))
+                setPadding(0, dp(6), 0, 0)
+            }, matchWidth())
+        }
+        root.addView(addSubscriptionArea, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = dp(88)
+            bottomMargin = dp(24)
+        })
+
         val settingsButton = ImageButton(this).apply {
             setImageResource(R.drawable.jpn_settings_gear)
             applyMainIconTint(this)
@@ -785,12 +815,6 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        val addButtonParams = android.widget.FrameLayout.LayoutParams(dp(60), dp(60)).apply {
-            gravity = Gravity.BOTTOM or Gravity.END
-            marginEnd = dp(20)
-            bottomMargin = dp(16)
-        }
-        screen.addView(addSubscriptionButton, addButtonParams)
         val settingsButtonParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48)).apply {
             gravity = Gravity.TOP or Gravity.START
             topMargin = dp(8)
@@ -798,8 +822,6 @@ class MainActivity : Activity() {
         }
         screen.addView(settingsButton, settingsButtonParams)
         screen.setOnApplyWindowInsetsListener { _, insets ->
-            addButtonParams.bottomMargin = dp(16) + insets.systemWindowInsetBottom
-            addSubscriptionButton.layoutParams = addButtonParams
             settingsButtonParams.topMargin = dp(8) + insets.systemWindowInsetTop
             settingsButton.layoutParams = settingsButtonParams
             insets
