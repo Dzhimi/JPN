@@ -810,21 +810,61 @@ class MainActivity : Activity() {
 
     private fun showEditSubscriptionDialog() {
         val savedUrl = preferences.getString(KEY_SUBSCRIPTION_URL, "").orEmpty()
-        val input = EditText(this).apply {
-            hint = "https://адрес-подписки"
+        val parsed = runCatching { URL(savedUrl) }.getOrNull()
+
+        val addressInput = EditText(this).apply {
+            hint = "Адрес сервера"
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_VARIATION_URI
-            setText(savedUrl)
-            setSelection(text.length)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setText(parsed?.host.orEmpty())
         }
+        val portInput = EditText(this).apply {
+            hint = "Порт"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText((parsed?.port?.takeIf { it > 0 } ?: 443).toString())
+        }
+        val uidInput = EditText(this).apply {
+            hint = "UID подписки"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setText(parsed?.path.orEmpty().removePrefix("/"))
+        }
+        listOf(addressInput, portInput, uidInput).forEach {
+            it.setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(addressInput, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            addView(portInput, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            addView(uidInput, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
         android.app.AlertDialog.Builder(this)
             .setTitle("Редактировать подписку")
-            .setView(input)
+            .setView(fields)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Сохранить") { _, _ ->
-                subscriptionInput.setText(input.text.toString().trim())
+                val host = addressInput.text.toString().trim()
+                val port = portInput.text.toString().trim().toIntOrNull()
+                val uid = uidInput.text.toString().trim().trim('/')
+                if (host.isBlank() || port == null || port !in 1..65535 || uid.isBlank() ||
+                    host.contains("/") || host.contains(":") || uid.contains("/")
+                ) {
+                    setStatus("Проверь адрес сервера, порт и UID подписки")
+                    return@setPositiveButton
+                }
+                val subscriptionUrl = "https://$host:$port/$uid"
+                subscriptionInput.setText(subscriptionUrl)
                 loadSubscription()
             }
             .show()
