@@ -2,6 +2,7 @@ package com.jpn.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
@@ -14,6 +15,8 @@ class TurnSettingsActivity : Activity() {
 
     private lateinit var vkLinkInput: EditText
     private lateinit var threadsInput: EditText
+    private var diagnosticsTapCount = 0
+    private var lastDiagnosticsTap = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +51,21 @@ class TurnSettingsActivity : Activity() {
             text = "Ссылка VK Call"
             textSize = 14f
             setPadding(0, dp(8), 0, dp(5))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastDiagnosticsTap > 2500L) diagnosticsTapCount = 0
+                lastDiagnosticsTap = now
+                diagnosticsTapCount++
+                if (diagnosticsTapCount >= 5) {
+                    diagnosticsTapCount = 0
+                    prefs.edit().putBoolean(KEY_TURN_DIAGNOSTICS_VISIBLE, true).apply()
+                    Toast.makeText(this@TurnSettingsActivity,
+                        "Диагностика TURN включена в меню настроек",
+                        Toast.LENGTH_SHORT).show()
+                }
+            }
         })
         vkLinkInput = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
@@ -120,5 +138,6 @@ class TurnSettingsActivity : Activity() {
         const val KEY_VK_LINK = "turn_vk_link"
         const val KEY_LOCAL_PORT = "turn_local_port"
         const val KEY_THREADS = "turn_threads"
+        const val KEY_TURN_DIAGNOSTICS_VISIBLE = "turn_diagnostics_visible"
     }
 }
