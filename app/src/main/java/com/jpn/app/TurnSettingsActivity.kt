@@ -87,7 +87,7 @@ class TurnSettingsActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
             hint = "Например, 10"
-            setText(prefs.getString(KEY_THREADS, "10") ?: "10")
+            setText(prefs.getString(KEY_THREADS, "40") ?: "40")
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         root.addView(threadsInput, LinearLayout.LayoutParams(

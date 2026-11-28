@@ -78,10 +78,12 @@ object JpnTheme {
                 styleButton(activity, v)
             } else if (v is TextView) {
                 val old = v.currentTextColor
+                val isBackLabel = v.text?.toString()?.contains("Назад") == true
                 val accent = old == 0xFF514B83.toInt() || old == 0xFF706AA5.toInt()
                 val muted = old == 0xFF9A9AA0.toInt() || old == 0xFF73777D.toInt() ||
                     old == 0xFF777777.toInt() || old == 0xFF888888.toInt()
-                if (!accent) v.setTextColor(if (muted) secondary else primary)
+                if (isBackLabel) v.setTextColor(if (dark) Color.WHITE else Color.BLACK)
+                else if (!accent) v.setTextColor(if (muted) secondary else primary)
             }
             if (v is EditText) {
                 v.setTextColor(primary)

@@ -683,6 +683,12 @@ class XrayVpnService : VpnService() {
         }
     }
 
+    private fun activeServerNotificationText(): String {
+        val serverName = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
+            .getString("vpn_server_name", null)?.trim().orEmpty()
+        return "Подключено к ${serverName.ifBlank { "серверу" }}"
+    }
+
     private fun updateVpnNotification(message: String) {
         runCatching {
             getSystemService(NotificationManager::class.java)
@@ -690,7 +696,7 @@ class XrayVpnService : VpnService() {
         }
     }
 
-    private fun buildNotification(message: String = "VPN-подключение активно"): Notification {
+    private fun buildNotification(message: String = activeServerNotificationText()): Notification {
         val openAppIntent = Intent(this, com.jpn.app.MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }

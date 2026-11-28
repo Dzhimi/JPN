@@ -703,7 +703,7 @@ class MainActivity : Activity() {
             addView(nodesContainer, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ))
-            wireGuardNodesHeader = sectionTitle("Белый список")
+            wireGuardNodesHeader = sectionTitle("TURN (белый список)")
             addView(wireGuardNodesHeader, matchWidth())
             wireGuardNodesContainer = ListView(this@MainActivity).apply {
                 divider = android.graphics.drawable.ColorDrawable(0xFFD6D6D6.toInt())
@@ -1906,7 +1906,7 @@ class MainActivity : Activity() {
             val localPort = turnPrefs.getString(TurnSettingsActivity.KEY_LOCAL_PORT, "9000")
                 ?.toIntOrNull()?.takeIf { it in 1024..65535 }
                 ?: throw IllegalArgumentException("Некорректный локальный UDP-порт TURN")
-            val threads = turnPrefs.getString(TurnSettingsActivity.KEY_THREADS, "5")
+            val threads = turnPrefs.getString(TurnSettingsActivity.KEY_THREADS, "40")
                 ?.toIntOrNull()?.takeIf { it in 1..64 }
                 ?: throw IllegalArgumentException("Проверь количество потоков TURN")
             val streamsPerCredential = 10
