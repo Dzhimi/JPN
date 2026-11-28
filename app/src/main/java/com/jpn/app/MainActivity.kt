@@ -812,41 +812,43 @@ class MainActivity : Activity() {
         val savedUrl = preferences.getString(KEY_SUBSCRIPTION_URL, "").orEmpty()
         val parsed = runCatching { URL(savedUrl) }.getOrNull()
 
-        val addressInput = EditText(this).apply {
-            hint = "Адрес сервера"
+        fun fieldLabel(value: String) = TextView(this).apply {
+            text = value
+            textSize = 12f
+            setTextColor(JpnTheme.textSecondary(this@MainActivity))
+            setPadding(dp(12), dp(8), dp(12), 0)
+        }
+
+        fun editor(inputTypeValue: Int, value: String) = EditText(this).apply {
             setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                android.text.InputType.TYPE_TEXT_VARIATION_URI
-            setText(parsed?.host.orEmpty())
+            inputType = inputTypeValue
+            setText(value)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
         }
-        val portInput = EditText(this).apply {
-            hint = "Порт"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText((parsed?.port?.takeIf { it > 0 } ?: 443).toString())
-        }
-        val uidInput = EditText(this).apply {
-            hint = "UID подписки"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
-            setText(parsed?.path.orEmpty().removePrefix("/"))
-        }
-        listOf(addressInput, portInput, uidInput).forEach {
-            it.setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
+
+        val addressInput = editor(
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI,
+            parsed?.host.orEmpty()
+        )
+        val portInput = editor(
+            android.text.InputType.TYPE_CLASS_NUMBER,
+            (parsed?.port?.takeIf { it > 0 } ?: 443).toString()
+        )
+        // Keep the complete URL path: some subscription UIDs contain multiple segments.
+        val uidInput = editor(
+            android.text.InputType.TYPE_CLASS_TEXT,
+            parsed?.path.orEmpty().removePrefix("/")
+        )
 
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
-            addView(addressInput, LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-            addView(portInput, LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
-            addView(uidInput, LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            ))
+            setPadding(dp(20), dp(4), dp(20), dp(4))
+            addView(fieldLabel("Адрес сервера"), matchWidth())
+            addView(addressInput, matchWidth())
+            addView(fieldLabel("Порт"), matchWidth())
+            addView(portInput, matchWidth())
+            addView(fieldLabel("UID подписки"), matchWidth())
+            addView(uidInput, matchWidth())
         }
 
         android.app.AlertDialog.Builder(this)
@@ -858,7 +860,8 @@ class MainActivity : Activity() {
                 val port = portInput.text.toString().trim().toIntOrNull()
                 val uid = uidInput.text.toString().trim().trim('/')
                 if (host.isBlank() || port == null || port !in 1..65535 || uid.isBlank() ||
-                    host.contains("/") || host.contains(":") || uid.contains("/")
+                    host.contains("/") || host.contains(":") ||
+                    uid.contains("?") || uid.contains("#") || uid.any { it.isWhitespace() }
                 ) {
                     setStatus("Проверь адрес сервера, порт и UID подписки")
                     return@setPositiveButton
