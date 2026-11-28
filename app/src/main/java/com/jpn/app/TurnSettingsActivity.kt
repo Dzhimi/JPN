@@ -45,12 +45,6 @@ class TurnSettingsActivity : Activity() {
             text = "Ссылка VK Call"
             textSize = 22f
             setPadding(0, 0, 0, dp(14))
-        })
-
-        root.addView(TextView(this).apply {
-            text = "Ссылка VK Call"
-            textSize = 14f
-            setPadding(0, dp(8), 0, dp(5))
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -66,6 +60,12 @@ class TurnSettingsActivity : Activity() {
                         Toast.LENGTH_SHORT).show()
                 }
             }
+        })
+
+        root.addView(TextView(this).apply {
+            text = "Ссылка VK Call"
+            textSize = 14f
+            setPadding(0, dp(8), 0, dp(5))
         })
         vkLinkInput = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
