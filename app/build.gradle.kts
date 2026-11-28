@@ -15,8 +15,8 @@ android {
         applicationId = "com.jpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.3.1"
+        versionCode = 15
+        versionName = "1.3.5"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -40,6 +40,24 @@ android {
             keepDebugSymbols += "**/libvkturn.so"
         }
     }
+
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("JPN_KEYSTORE_PATH")
+            storeFile = keystorePath?.let { file(it) }
+            storePassword = System.getenv("JPN_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("JPN_KEY_ALIAS")
+            keyPassword = System.getenv("JPN_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
+
 }
 
 dependencies {
