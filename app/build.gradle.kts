@@ -53,7 +53,13 @@ android {
 
     buildTypes {
         getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
+            // A release APK can be built unsigned for internal testing.
+            // When a keystore is supplied, use it for the official signed build.
+            signingConfig = if (System.getenv("JPN_KEYSTORE_PATH").isNullOrBlank()) {
+                null
+            } else {
+                signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
         }
     }
