@@ -118,9 +118,12 @@ class SettingsMenuActivity : Activity() {
                 putExtra(AppRoutingActivity.EXTRA_ROUTING_PROFILE, AppRoutingActivity.PROFILE_TURN)
             })
         }
-        addDivider(turnItems, borderColor)
-        addSubItem(turnItems, "Диагностика TURN", textColor, secondaryColor) {
-            startActivity(Intent(this, TurnDiagnosticsActivity::class.java))
+        if (getSharedPreferences("jpn_settings", MODE_PRIVATE)
+                .getBoolean(TurnSettingsActivity.KEY_TURN_DIAGNOSTICS_VISIBLE, false)) {
+            addDivider(turnItems, borderColor)
+            addSubItem(turnItems, "Диагностика TURN", textColor, secondaryColor) {
+                startActivity(Intent(this, TurnDiagnosticsActivity::class.java))
+            }
         }
         content.addView(turnItems, sectionParams())
 
