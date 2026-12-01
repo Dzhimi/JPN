@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="JpnLightTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#706AA5</item>
+        <item name="android:colorAccent">#008FB8</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F2F7FB</item>
+        <item name="android:colorBackground">#F2F7FB</item>
+        <item name="android:textColorPrimary">#102A40</item>
+        <item name="android:textColorSecondary">#58758A</item>
     </style>
     <style name="JpnDarkTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#AAA4E0</item>
-        <item name="android:windowBackground">#18191E</item>
-        <item name="android:colorBackground">#18191E</item>
-        <item name="android:textColorPrimary">#EFF0F5</item>
-        <item name="android:textColorSecondary">#AEB1BC</item>
-        <item name="android:colorControlNormal">#AEB1BC</item>
-        <item name="android:colorControlActivated">#AAA4E0</item>
+        <item name="android:colorAccent">#39DDF5</item>
+        <item name="android:windowBackground">#071626</item>
+        <item name="android:colorBackground">#071626</item>
+        <item name="android:textColorPrimary">#EAF7FF</item>
+        <item name="android:textColorSecondary">#9BB8CC</item>
+        <item name="android:colorControlNormal">#9BB8CC</item>
+        <item name="android:colorControlActivated">#39DDF5</item>
     </style>
     <style name="JpnVpnConsentTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
         <item name="android:windowIsTranslucent">true</item>
