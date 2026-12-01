@@ -42,10 +42,10 @@ class SettingsMenuActivity : Activity() {
 
         val dark = JpnTheme.isDark(this)
         renderedDark = dark
-        val textColor = if (dark) 0xFFF1F1F5.toInt() else 0xFF202124.toInt()
-        val secondaryColor = if (dark) 0xFFB9BAC4.toInt() else 0xFF55565C.toInt()
-        val cardColor = if (dark) 0xFF292B33.toInt() else 0xFFF7F7F8.toInt()
-        val borderColor = if (dark) 0xFF555762.toInt() else 0xFFB9BBC2.toInt()
+        val textColor = JpnTheme.textPrimary(this)
+        val secondaryColor = JpnTheme.textSecondary(this)
+        val cardColor = JpnTheme.surfaceRaised(this)
+        val borderColor = JpnTheme.border(this)
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -60,7 +60,7 @@ class SettingsMenuActivity : Activity() {
         content.addView(TextView(this).apply {
             text = "‹   Назад"
             textSize = 18f
-            setTextColor(if (dark) 0xFFAAA4E0.toInt() else 0xFF514B83.toInt())
+            setTextColor(JpnTheme.accent(this))
             setPadding(dp(4), dp(8), dp(4), dp(16))
             setOnClickListener { finish() }
         })
