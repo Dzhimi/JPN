@@ -478,7 +478,7 @@ class MainActivity : Activity() {
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setPadding(dp(43), dp(43), dp(43), dp(43))
             setImageResource(R.drawable.jpn_power_symbol)
-            imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this))
+            imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this@MainActivity))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(JpnTheme.surfaceRaised(this@MainActivity))
