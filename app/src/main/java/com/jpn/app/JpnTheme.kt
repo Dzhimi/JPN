@@ -12,11 +12,39 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 
+/**
+ * Shared JPN visual system.
+ *
+ * Keep all theme colors here so every programmatically-built screen uses the
+ * same cyber-blue palette in both light and dark modes.
+ */
 object JpnTheme {
     private const val PREFS = "jpn_settings"
     const val SYSTEM = "system"
     const val LIGHT = "light"
     const val DARK = "dark"
+
+    private object Palette {
+        // Dark surfaces: deep navy with restrained blue separation.
+        const val darkBackground = 0xFF071626.toInt()
+        const val darkSurface = 0xFF0D2238.toInt()
+        const val darkSurfaceRaised = 0xFF12304B.toInt()
+        const val darkBorder = 0xFF244761.toInt()
+        const val darkText = 0xFFEAF7FF.toInt()
+        const val darkSecondary = 0xFF9BB8CC.toInt()
+        const val darkAccent = 0xFF39DDF5.toInt()
+        const val darkAccentSoft = 0xFF173F55.toInt()
+
+        // Light surfaces: cool white with blue-tinted cards and borders.
+        const val lightBackground = 0xFFF2F7FB.toInt()
+        const val lightSurface = 0xFFFFFFFF.toInt()
+        const val lightSurfaceRaised = 0xFFEAF3F9.toInt()
+        const val lightBorder = 0xFFC9DCE9.toInt()
+        const val lightText = 0xFF102A40.toInt()
+        const val lightSecondary = 0xFF58758A.toInt()
+        const val lightAccent = 0xFF008FB8.toInt()
+        const val lightAccentSoft = 0xFFDDF5FB.toInt()
+    }
 
     fun isDark(activity: Activity): Boolean {
         return when (activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE)
@@ -29,10 +57,26 @@ object JpnTheme {
         }
     }
 
-    fun textPrimary(activity: Activity): Int = if (isDark(activity)) 0xFFEFF0F5.toInt() else 0xFF202124.toInt()
-    fun textSecondary(activity: Activity): Int = if (isDark(activity)) 0xFFAEB1BC.toInt() else 0xFF666666.toInt()
-    fun surface(activity: Activity): Int = if (isDark(activity)) 0xFF272930.toInt() else 0xFFF4F5F6.toInt()
-    fun border(activity: Activity): Int = if (isDark(activity)) 0xFF434651.toInt() else 0xFFE2E3E7.toInt()
+    fun background(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkBackground else Palette.lightBackground
+
+    fun textPrimary(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkText else Palette.lightText
+
+    fun textSecondary(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkSecondary else Palette.lightSecondary
+
+    fun surface(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkSurface else Palette.lightSurface
+
+    fun surfaceRaised(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkSurfaceRaised else Palette.lightSurfaceRaised
+
+    fun border(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkBorder else Palette.lightBorder
+
+    fun accent(activity: Activity): Int =
+        if (isDark(activity)) Palette.darkAccent else Palette.lightAccent
 
     fun applyBeforeCreate(activity: Activity) {
         activity.setTheme(if (isDark(activity)) R.style.JpnDarkTheme else R.style.JpnLightTheme)
@@ -42,11 +86,11 @@ object JpnTheme {
         val dark = isDark(activity)
         val density = activity.resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val fill = if (dark) 0xFF272930.toInt() else Color.WHITE
-        val text = if (dark) 0xFFDCE8FF.toInt() else 0xFF123F83.toInt()
-        val stroke = if (dark) 0xFF91A9D0.toInt() else 0xFF7186A8.toInt()
-        val pressedFill = if (dark) 0xFF343A46.toInt() else 0xFFF0F4FA.toInt()
-        val pressedStroke = if (dark) 0xFFB8C9E8.toInt() else 0xFF123F83.toInt()
+        val fill = if (dark) Palette.darkSurfaceRaised else Palette.lightSurface
+        val text = if (dark) Palette.darkText else Palette.lightText
+        val stroke = if (dark) Palette.darkAccentSoft else Palette.lightBorder
+        val pressedFill = if (dark) 0xFF19415C.toInt() else Palette.lightAccentSoft
+        val pressedStroke = if (dark) Palette.darkAccent else Palette.lightAccent
 
         fun shape(color: Int, outline: Int) = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -67,48 +111,66 @@ object JpnTheme {
 
     fun apply(activity: Activity, root: View) {
         val dark = isDark(activity)
-        val bg = if (dark) Color.rgb(24,25,30) else Color.WHITE
-        val surface = if (dark) Color.rgb(39,41,48) else Color.rgb(244,245,246)
-        val primary = if (dark) Color.rgb(239,240,245) else Color.rgb(32,33,36)
-        val secondary = if (dark) Color.rgb(174,177,188) else Color.rgb(102,102,102)
-        val border = if (dark) Color.rgb(67,70,81) else Color.rgb(226,227,231)
+        val bg = background(activity)
+        val surface = surfaceRaised(activity)
+        val primary = textPrimary(activity)
+        val secondary = textSecondary(activity)
+        val border = border(activity)
+        val density = activity.resources.displayMetrics.density
+        val accent = accent(activity)
         root.setBackgroundColor(bg)
-        fun walk(v: View) {
-            if (v is Button && v !is android.widget.CompoundButton) {
-                styleButton(activity, v)
-            } else if (v is TextView) {
-                val old = v.currentTextColor
-                val isBackLabel = v.text?.toString()?.contains("Назад") == true
-                val accent = old == 0xFF514B83.toInt() || old == 0xFF706AA5.toInt()
-                val muted = old == 0xFF9A9AA0.toInt() || old == 0xFF73777D.toInt() ||
-                    old == 0xFF777777.toInt() || old == 0xFF888888.toInt()
-                if (isBackLabel) v.setTextColor(if (dark) Color.WHITE else Color.BLACK)
-                else if (!accent) v.setTextColor(if (muted) secondary else primary)
+
+        fun walk(view: View) {
+            if (view is Button && view !is android.widget.CompoundButton) {
+                styleButton(activity, view)
+            } else if (view is TextView) {
+                val old = view.currentTextColor
+                val value = view.text?.toString().orEmpty()
+                val isBackLabel = value.contains("Назад")
+                val wasAccent = old == 0xFF514B83.toInt() || old == 0xFF706AA5.toInt() ||
+                    old == 0xFFAAA4E0.toInt() || old == 0xFF244A83.toInt()
+                val isMuted = old == 0xFF9A9AA0.toInt() || old == 0xFF73777D.toInt() ||
+                    old == 0xFF777777.toInt() || old == 0xFF888888.toInt() ||
+                    old == 0xFF666666.toInt() || old == 0xFF55565C.toInt()
+                when {
+                    isBackLabel || wasAccent -> view.setTextColor(accent)
+                    isMuted -> view.setTextColor(secondary)
+                    else -> view.setTextColor(primary)
+                }
             }
-            if (v is EditText) {
-                v.setTextColor(primary)
-                v.setHintTextColor(secondary)
-                v.background = GradientDrawable().apply {
+
+            if (view is EditText) {
+                view.setTextColor(primary)
+                view.setHintTextColor(secondary)
+                view.background = GradientDrawable().apply {
                     setColor(surface)
-                    cornerRadius = 10f * activity.resources.displayMetrics.density
-                    setStroke(activity.resources.displayMetrics.density.toInt().coerceAtLeast(1), border)
+                    cornerRadius = 12f * density
+                    setStroke(density.toInt().coerceAtLeast(1), border)
                 }
-            } else if (v is LinearLayout && v.background is GradientDrawable &&
-                v !is android.widget.Button && v !is android.widget.ImageButton) {
-                (v.background.mutate() as GradientDrawable).also {
+            } else if (view is LinearLayout && view.background is GradientDrawable &&
+                view !is android.widget.Button && view !is android.widget.ImageButton) {
+                (view.background.mutate() as GradientDrawable).also {
                     it.setColor(surface)
-                    v.background = it
+                    it.setStroke(density.toInt().coerceAtLeast(1), border)
+                    view.background = it
                 }
             }
-            if (v is android.widget.CompoundButton && Build.VERSION.SDK_INT >= 21) {
-                v.buttonTintList = ColorStateList.valueOf(if (dark) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt())
+
+            if (view is android.widget.CompoundButton && Build.VERSION.SDK_INT >= 21) {
+                view.buttonTintList = ColorStateList.valueOf(accent)
             }
-            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) walk(view.getChildAt(index))
+            }
         }
+
         walk(root)
         activity.window.statusBarColor = bg
         activity.window.navigationBarColor = bg
-        if (Build.VERSION.SDK_INT >= 26) activity.window.decorView.systemUiVisibility =
-            if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        if (Build.VERSION.SDK_INT >= 26) {
+            activity.window.decorView.systemUiVisibility =
+                if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
     }
 }
