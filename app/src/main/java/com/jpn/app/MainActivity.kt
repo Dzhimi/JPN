@@ -434,7 +434,7 @@ class MainActivity : Activity() {
     }
 
     private fun applyMainIconTint(button: ImageButton) {
-        button.imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this))
+        button.imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this@MainActivity))
     }
 
     private fun buildScreen() {
@@ -481,7 +481,7 @@ class MainActivity : Activity() {
             imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(JpnTheme.surfaceRaised(this))
+                setColor(JpnTheme.surfaceRaised(this@MainActivity))
             }
             // Force the view's outline to follow the oval background, not the
             // rectangular ImageButton bounds supplied by the platform theme.
