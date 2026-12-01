@@ -2185,9 +2185,10 @@ class MainActivity : Activity() {
     private fun showState(state: String, message: String) {
         updateVpnButtonAppearance(state)
         if (::statusView.isInitialized) {
+            val darkTheme = JpnTheme.isDark(this)
             val statusColor = when (state) {
-                "connected" -> 0xFF35DDF5.toInt()
-                "connecting" -> 0xFF328CFF.toInt()
+                "connected" -> if (darkTheme) 0xFF35DDF5.toInt() else JpnTheme.accent(this)
+                "connecting" -> if (darkTheme) 0xFF328CFF.toInt() else 0xFF2376C5.toInt()
                 "error" -> 0xFFFF5574.toInt()
                 else -> JpnTheme.textSecondary(this)
             }
@@ -2241,9 +2242,10 @@ class MainActivity : Activity() {
         if (!::vpnButton.isInitialized) return
         val connected = state == "connected"
         val connecting = state == "connecting"
+        val darkTheme = JpnTheme.isDark(this)
         val accentColor = when {
-            connected -> 0xFF35DDF5.toInt()
-            connecting -> 0xFF328CFF.toInt()
+            connected -> if (darkTheme) 0xFF35DDF5.toInt() else JpnTheme.accent(this)
+            connecting -> if (darkTheme) 0xFF328CFF.toInt() else 0xFF2376C5.toInt()
             else -> JpnTheme.accent(this)
         }
         val fillColor = JpnTheme.surfaceRaised(this)
