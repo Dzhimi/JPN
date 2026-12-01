@@ -445,10 +445,7 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(dp(20), dp(10), dp(20), dp(24))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(JpnTheme.background(this@MainActivity), JpnTheme.surface(this@MainActivity))
-            )
+            setBackgroundColor(JpnTheme.background(this@MainActivity))
         }
 
         statusView = TextView(this).apply {
@@ -532,6 +529,14 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(8), 0, 0)
+            addView(TextView(this@MainActivity).apply {
+                text = "SECURE TUNNEL"
+                textSize = 10f
+                letterSpacing = 0.24f
+                gravity = Gravity.CENTER
+                setTextColor(JpnTheme.textSecondary(this@MainActivity))
+                setPadding(0, 0, 0, dp(12))
+            }, matchWidth())
             addView(vpnButton, LinearLayout.LayoutParams(dp(148), dp(148)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
@@ -797,8 +802,9 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
             })
             addView(TextView(this@MainActivity).apply {
-                text = "Добавить подписку"
-                textSize = 14f
+                text = "ДОБАВИТЬ ПОДПИСКУ"
+                textSize = 11f
+                letterSpacing = 0.14f
                 gravity = Gravity.CENTER
                 setTextColor(JpnTheme.textPrimary(this@MainActivity))
                 setPadding(0, dp(6), 0, 0)
@@ -1677,8 +1683,13 @@ class MainActivity : Activity() {
                 val row = (convertView as? LinearLayout) ?: LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(14), dp(12), dp(16), dp(12))
-                    minimumHeight = dp(60)
+                    setPadding(dp(16), dp(13), dp(16), dp(13))
+                    minimumHeight = dp(68)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(JpnTheme.surfaceRaised(this@MainActivity))
+                        cornerRadius = dp(14).toFloat()
+                        setStroke(dp(1), JpnTheme.border(this@MainActivity))
+                    }
 
                     val serverTexts = LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.VERTICAL
@@ -1735,14 +1746,17 @@ class MainActivity : Activity() {
                 }
 
                 if (globalIndex == selectedNodeIndex) {
-                    row.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     row.background = android.graphics.drawable.GradientDrawable().apply {
                         setColor(JpnTheme.surfaceRaised(this@MainActivity))
-                        cornerRadius = dp(12).toFloat()
+                        cornerRadius = dp(14).toFloat()
                         setStroke(dp(1), JpnTheme.accent(this@MainActivity))
                     }
                 } else {
-                    row.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+                    row.background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(JpnTheme.surface(this@MainActivity))
+                        cornerRadius = dp(14).toFloat()
+                        setStroke(dp(1), JpnTheme.border(this@MainActivity))
+                    }
                 }
                 row.findViewWithTag<TextView>("server_name").setTextColor(JpnTheme.textPrimary(this@MainActivity))
                 row.findViewWithTag<TextView>("server_latency").setTextColor(JpnTheme.textSecondary(this@MainActivity))
