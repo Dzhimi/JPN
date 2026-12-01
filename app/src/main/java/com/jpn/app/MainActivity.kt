@@ -444,14 +444,24 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setPadding(dp(20), dp(10), dp(20), dp(24))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(JpnTheme.background(this@MainActivity), JpnTheme.surface(this@MainActivity))
+            )
         }
 
         statusView = TextView(this).apply {
             text = "Отключено"
             textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(4), dp(8), dp(12))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(14).toFloat()
+                setColor(JpnTheme.surfaceRaised(this@MainActivity))
+                setStroke(dp(1), JpnTheme.border(this@MainActivity))
+            }
             setTextIsSelectable(false)
             isClickable = false
             isLongClickable = false
@@ -476,7 +486,7 @@ class MainActivity : Activity() {
         vpnButton = ImageButton(this).apply {
             contentDescription = "Включить или выключить VPN"
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(43), dp(43), dp(43), dp(43))
+            setPadding(dp(38), dp(38), dp(38), dp(38))
             setImageResource(R.drawable.jpn_power_symbol)
             imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this@MainActivity))
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -521,7 +531,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(8), 0, 0)
             addView(vpnButton, LinearLayout.LayoutParams(dp(148), dp(148)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
@@ -531,14 +541,15 @@ class MainActivity : Activity() {
         root.addView(vpnArea, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = dp(72)
-            bottomMargin = dp(12)
+            topMargin = dp(14)
+            bottomMargin = dp(18)
         })
 
         nodesHeader = TextView(this).apply {
-            text = "Серверы пока не добавлены"
-            textSize = 16f
-            setPadding(0, 0, 0, 0)
+            text = "СЕРВЕРЫ"
+            textSize = 18f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, dp(2))
         }
         subscriptionAnnouncementView = TextView(this).apply {
             textSize = 11f
@@ -557,7 +568,7 @@ class MainActivity : Activity() {
         val subscriptionHeaderTexts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(4), dp(10))
+            setPadding(dp(16), dp(14), dp(4), dp(12))
             addView(nodesHeader, matchWidth())
             addView(subscriptionAnnouncementView, matchWidth())
             addView(subscriptionTrafficView, matchWidth())
@@ -694,10 +705,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(JpnTheme.surface(this@MainActivity))
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(22).toFloat()
                 setStroke(dp(1), JpnTheme.border(this@MainActivity))
             }
             clipToOutline = true
+            elevation = dp(2).toFloat()
             addView(nodesHeaderRow, matchWidth())
             ordinaryNodesHeader = sectionTitle("Основные серверы")
             addView(ordinaryNodesHeader, matchWidth())
@@ -750,8 +762,8 @@ class MainActivity : Activity() {
             setTextColor(JpnTheme.accent(this@MainActivity))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(JpnTheme.surface(this@MainActivity))
-                setStroke(dp(1), JpnTheme.border(this@MainActivity))
+                setColor(JpnTheme.surfaceRaised(this@MainActivity))
+                setStroke(dp(2), JpnTheme.accent(this@MainActivity))
             }
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
@@ -781,7 +793,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             clipChildren = false
             clipToPadding = false
-            addView(addSubscriptionButton, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
+            addView(addSubscriptionButton, LinearLayout.LayoutParams(dp(68), dp(68)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
             })
             addView(TextView(this@MainActivity).apply {
@@ -795,8 +807,8 @@ class MainActivity : Activity() {
         root.addView(addSubscriptionArea, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = dp(88)
-            bottomMargin = dp(24)
+            topMargin = dp(22)
+            bottomMargin = dp(20)
         })
 
         val settingsButton = ImageButton(this).apply {
@@ -812,21 +824,47 @@ class MainActivity : Activity() {
                 startActivity(Intent(this@MainActivity, SettingsMenuActivity::class.java))
             }
         }
-        screen.addView(root, android.widget.FrameLayout.LayoutParams(
+        val brandTitle = TextView(this).apply {
+            text = "JPN"
+            textSize = 27f
+            letterSpacing = 0.16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(JpnTheme.accent(this@MainActivity))
+        }
+        val brandSubtitle = TextView(this).apply {
+            text = "SECURE NETWORK"
+            textSize = 9f
+            letterSpacing = 0.22f
+            setTextColor(JpnTheme.textSecondary(this@MainActivity))
+        }
+        val brandBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(brandTitle, matchWidth())
+            addView(brandSubtitle, matchWidth())
+        }
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(2), dp(8))
+            addView(brandBlock, LinearLayout.LayoutParams(0, dp(52), 1f))
+            addView(settingsButton, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+        root.addView(topBar, 0, matchWidth())
+
+        val scroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(8))
+            addView(root, android.widget.ScrollView.LayoutParams(
+                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
+                android.widget.ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        screen.addView(scroll, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        val settingsButtonParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48)).apply {
-            gravity = Gravity.TOP or Gravity.START
-            topMargin = dp(8)
-            marginStart = dp(12)
-        }
-        screen.addView(settingsButton, settingsButtonParams)
-        screen.setOnApplyWindowInsetsListener { _, insets ->
-            settingsButtonParams.topMargin = dp(8) + insets.systemWindowInsetTop
-            settingsButton.layoutParams = settingsButtonParams
-            insets
-        }
         setContentView(screen)
         if (!launchedFromQuickSettings) JpnTheme.apply(this, screen)
     }
