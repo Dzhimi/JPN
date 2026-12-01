@@ -60,7 +60,7 @@ class SettingsMenuActivity : Activity() {
         content.addView(TextView(this).apply {
             text = "‹   Назад"
             textSize = 18f
-            setTextColor(JpnTheme.accent(this))
+            setTextColor(JpnTheme.accent(this@SettingsMenuActivity))
             setPadding(dp(4), dp(8), dp(4), dp(16))
             setOnClickListener { finish() }
         })
