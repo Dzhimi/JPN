@@ -670,7 +670,7 @@ class MainActivity : Activity() {
         }
 
         nodesContainer = ListView(this).apply {
-            divider = android.graphics.drawable.ColorDrawable(0xFFD6D6D6.toInt())
+            divider = android.graphics.drawable.ColorDrawable(JpnTheme.border(this@MainActivity))
             dividerHeight = dp(1)
             choiceMode = android.widget.ListView.CHOICE_MODE_SINGLE
             setOnItemClickListener { _, _, position, _ ->
@@ -707,7 +707,7 @@ class MainActivity : Activity() {
             wireGuardNodesHeader = sectionTitle("TURN (белый список)")
             addView(wireGuardNodesHeader, matchWidth())
             wireGuardNodesContainer = ListView(this@MainActivity).apply {
-                divider = android.graphics.drawable.ColorDrawable(0xFFD6D6D6.toInt())
+                divider = android.graphics.drawable.ColorDrawable(JpnTheme.border(this@MainActivity))
                 dividerHeight = dp(1)
                 choiceMode = android.widget.ListView.CHOICE_MODE_SINGLE
                 setOnItemClickListener { _, _, position, _ ->
@@ -940,9 +940,12 @@ class MainActivity : Activity() {
     }
 
     private fun sectionTitle(value: String) = TextView(this).apply {
-        text = value
-        textSize = 16f
-        setPadding(dp(12), dp(12), 0, dp(4))
+        text = value.uppercase(java.util.Locale.getDefault())
+        textSize = 12f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        letterSpacing = 0.08f
+        setTextColor(JpnTheme.textSecondary(this@MainActivity))
+        setPadding(dp(14), dp(16), 0, dp(8))
     }
 
     private fun loadSubscription(
@@ -2181,6 +2184,15 @@ class MainActivity : Activity() {
 
     private fun showState(state: String, message: String) {
         updateVpnButtonAppearance(state)
+        if (::statusView.isInitialized) {
+            val statusColor = when (state) {
+                "connected" -> 0xFF35DDF5.toInt()
+                "connecting" -> 0xFF328CFF.toInt()
+                "error" -> 0xFFFF5574.toInt()
+                else -> JpnTheme.textSecondary(this)
+            }
+            statusView.setTextColor(statusColor)
+        }
         updateManagementButtonsState()
         setStatus(message)
 
