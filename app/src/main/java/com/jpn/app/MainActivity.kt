@@ -482,14 +482,15 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(JpnTheme.surfaceRaised(this@MainActivity))
+                setStroke(dp(2), JpnTheme.accent(this@MainActivity))
             }
-            // Force the view's outline to follow the oval background, not the
-            // rectangular ImageButton bounds supplied by the platform theme.
+            // The circular outline is the primary VPN control, with the power
+            // symbol centered inside it.
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
             minimumWidth = 0
             minimumHeight = 0
-            elevation = dp(12).toFloat()
+            elevation = dp(8).toFloat()
             foreground = null
             stateListAnimator = null
             setOnClickListener {
@@ -521,7 +522,7 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(12), 0, 0)
-            addView(vpnButton, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
+            addView(vpnButton, LinearLayout.LayoutParams(dp(148), dp(148)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
             })
@@ -530,7 +531,7 @@ class MainActivity : Activity() {
         root.addView(vpnArea, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = dp(108)
+            topMargin = dp(72)
             bottomMargin = dp(12)
         })
 
@@ -1635,8 +1636,8 @@ class MainActivity : Activity() {
                 val row = (convertView as? LinearLayout) ?: LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(12), dp(9), dp(16), dp(9))
-                    minimumHeight = dp(44)
+                    setPadding(dp(14), dp(12), dp(16), dp(12))
+                    minimumHeight = dp(60)
 
                     val serverTexts = LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.VERTICAL
@@ -1649,8 +1650,8 @@ class MainActivity : Activity() {
                         }, matchWidth())
                         addView(TextView(this@MainActivity).apply {
                             tag = "server_parameters"
-                            textSize = 11f
-                            setTextColor(0xFF73777D.toInt())
+                            textSize = 12f
+                            setTextColor(JpnTheme.textSecondary(this@MainActivity))
                             gravity = Gravity.CENTER_VERTICAL
                             visibility = android.view.View.GONE
                         }, matchWidth())
@@ -1660,7 +1661,7 @@ class MainActivity : Activity() {
                     addView(TextView(this@MainActivity).apply {
                         tag = "server_latency"
                         textSize = 14f
-                        setTextColor(0xFF60646A.toInt())
+                        setTextColor(JpnTheme.textSecondary(this@MainActivity))
                         gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
                         setPadding(dp(12), 0, 0, 0)
                     }, LinearLayout.LayoutParams(
@@ -1695,8 +1696,9 @@ class MainActivity : Activity() {
                 if (globalIndex == selectedNodeIndex) {
                     row.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     row.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(if (JpnTheme.isDark(this@MainActivity)) 0xFF484B56.toInt() else 0xFFE8E9F2.toInt())
-                        cornerRadius = dp(8).toFloat()
+                        setColor(JpnTheme.surfaceRaised(this@MainActivity))
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(dp(1), JpnTheme.accent(this@MainActivity))
                     }
                 } else {
                     row.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
@@ -2178,7 +2180,7 @@ class MainActivity : Activity() {
     }
 
     private fun showState(state: String, message: String) {
-        updateVpnButtonAppearance(state == "connected" || state == "connecting")
+        updateVpnButtonAppearance(state)
         updateManagementButtonsState()
         setStatus(message)
 
@@ -2223,18 +2225,41 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun updateVpnButtonAppearance(running: Boolean) {
+    private fun updateVpnButtonAppearance(state: String) {
         if (!::vpnButton.isInitialized) return
-        val backgroundColor = if (running) 0xFF706AA5.toInt() else if (JpnTheme.isDark(this)) 0xFF343640.toInt() else 0xFFE1E3F7.toInt()
-        val symbolColor = if (running) 0xFFE1E3F7.toInt() else if (JpnTheme.isDark(this)) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt()
+        val connected = state == "connected"
+        val connecting = state == "connecting"
+        val accentColor = when {
+            connected -> 0xFF35DDF5.toInt()
+            connecting -> 0xFF328CFF.toInt()
+            else -> JpnTheme.accent(this)
+        }
+        val fillColor = JpnTheme.surfaceRaised(this)
         vpnButton.setImageResource(R.drawable.jpn_power_symbol)
-        vpnButton.imageTintList = android.content.res.ColorStateList.valueOf(symbolColor)
+        vpnButton.imageTintList = android.content.res.ColorStateList.valueOf(accentColor)
         vpnButton.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(backgroundColor)
+            setColor(fillColor)
+            setStroke(dp(if (connected) 3 else 2), accentColor)
         }
         vpnButton.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         vpnButton.clipToOutline = true
+        vpnButton.contentDescription = when {
+            connected -> "Отключить VPN"
+            connecting -> "Подключение VPN"
+            else -> "Включить VPN"
+        }
+        vpnButton.animate().cancel()
+        vpnButton.scaleX = 1f
+        vpnButton.scaleY = 1f
+        if (connecting) {
+            vpnButton.animate().scaleX(0.96f).scaleY(0.96f)
+                .setDuration(650L).withEndAction {
+                    if (vpnButton.isAttachedToWindow) {
+                        vpnButton.animate().scaleX(1f).scaleY(1f).setDuration(650L).start()
+                    }
+                }.start()
+        }
     }
 
     private fun isTurnProxyRunning(): Boolean =
