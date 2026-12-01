@@ -434,8 +434,7 @@ class MainActivity : Activity() {
     }
 
     private fun applyMainIconTint(button: ImageButton) {
-        val color = if (JpnTheme.isDark(this)) 0xFFF1F1F5.toInt() else 0xFF202124.toInt()
-        button.imageTintList = android.content.res.ColorStateList.valueOf(color)
+        button.imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this))
     }
 
     private fun buildScreen() {
@@ -479,10 +478,10 @@ class MainActivity : Activity() {
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setPadding(dp(43), dp(43), dp(43), dp(43))
             setImageResource(R.drawable.jpn_power_symbol)
-            imageTintList = android.content.res.ColorStateList.valueOf(0xFF706AA5.toInt())
+            imageTintList = android.content.res.ColorStateList.valueOf(JpnTheme.accent(this))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0xFFE1E3F7.toInt())
+                setColor(JpnTheme.surfaceRaised(this))
             }
             // Force the view's outline to follow the oval background, not the
             // rectangular ImageButton bounds supplied by the platform theme.
@@ -747,7 +746,7 @@ class MainActivity : Activity() {
             minimumHeight = 0
             setPadding(0, 0, 0, dp(6))
             contentDescription = "Добавить подписку"
-            setTextColor(if (JpnTheme.isDark(this@MainActivity)) 0xFFAAA4E0.toInt() else 0xFF244A83.toInt())
+            setTextColor(JpnTheme.accent(this@MainActivity))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(JpnTheme.surface(this@MainActivity))
