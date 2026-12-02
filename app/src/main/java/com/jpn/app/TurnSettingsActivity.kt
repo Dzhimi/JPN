@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Switch
 import android.widget.Toast
 
 class TurnSettingsActivity : Activity() {
@@ -17,6 +18,7 @@ class TurnSettingsActivity : Activity() {
     private lateinit var vkLinkInput: EditText
     private lateinit var threadsInput: EditText
     private lateinit var vkAuthStatus: TextView
+    private lateinit var vkAuthSwitch: Switch
     private var diagnosticsTapCount = 0
     private var lastDiagnosticsTap = 0L
 
@@ -70,9 +72,11 @@ class TurnSettingsActivity : Activity() {
             setPadding(0, dp(8), 0, dp(5))
         })
         vkLinkInput = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setSingleLine(true)
-            hint = "Вставь ссылку VK Call"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            setSingleLine(false)
+            minLines = 2
+            maxLines = 4
+            hint = "Каждая ссылка VK Call с новой строки"
             setText(prefs.getString(KEY_VK_LINK, "").orEmpty())
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
@@ -85,6 +89,15 @@ class TurnSettingsActivity : Activity() {
             setPadding(0, dp(8), 0, dp(4))
         }
         root.addView(vkAuthStatus)
+        vkAuthSwitch = Switch(this).apply {
+            text = "Использовать авторизацию аккаунта VK"
+            isChecked = prefs.getBoolean(KEY_VK_COOKIE_AUTH, false)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(KEY_VK_COOKIE_AUTH, checked).apply()
+                updateVkAuthStatus()
+            }
+        }
+        root.addView(vkAuthSwitch)
         root.addView(Button(this).apply {
             text = "Войти через VK"
             setOnClickListener {
@@ -124,22 +137,30 @@ class TurnSettingsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::vkAuthStatus.isInitialized) {
-            vkAuthStatus.text = if (VKCookieStore.hasSavedCookie(this)) {
-                "Аккаунт VK: сессия сохранена на устройстве"
-            } else {
-                "Аккаунт VK: не авторизован"
-            }
+        updateVkAuthStatus()
+    }
+
+    private fun updateVkAuthStatus() {
+        if (!::vkAuthStatus.isInitialized) return
+        val enabled = getSharedPreferences("jpn_settings", MODE_PRIVATE)
+            .getBoolean(KEY_VK_COOKIE_AUTH, false)
+        val saved = VKCookieStore.hasSavedCookie(this)
+        vkAuthStatus.text = when {
+            enabled && saved -> "Авторизация VK включена. Сессия зашифрована на устройстве."
+            enabled -> "Авторизация VK включена, но сначала нужно войти в аккаунт."
+            saved -> "Сессия VK сохранена, но сейчас используется анонимный режим."
+            else -> "Сейчас используется анонимный режим VK."
         }
     }
 
     private fun saveSettings() {
-        val link = vkLinkInput.text.toString().trim()
-        if (link.isNotEmpty() &&
-            !link.startsWith("https://", true) &&
-            !link.startsWith("http://", true)
-        ) {
-            vkLinkInput.error = "Укажи корректную ссылку VK Call"
+        val links = vkLinkInput.text.toString().lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .toList()
+        if (links.any { !it.startsWith("https://", true) || !it.contains("/join/") }) {
+            vkLinkInput.error = "Каждая ссылка должна быть HTTPS-ссылкой VK Call с /join/"
             return
         }
         val threads = threadsInput.text.toString().trim().toIntOrNull()
@@ -148,7 +169,7 @@ class TurnSettingsActivity : Activity() {
             return
         }
         getSharedPreferences("jpn_settings", MODE_PRIVATE).edit()
-            .putString(KEY_VK_LINK, link)
+            .putString(KEY_VK_LINK, links.joinToString("\n"))
             .putString(KEY_THREADS, threads.toString())
             .apply()
         Toast.makeText(this, "Настройки TURN сохранены", Toast.LENGTH_LONG).show()
@@ -163,6 +184,7 @@ class TurnSettingsActivity : Activity() {
         const val KEY_ENABLED = "turn_enabled"
         const val KEY_PEER = "turn_peer"
         const val KEY_VK_LINK = "turn_vk_link"
+        const val KEY_VK_COOKIE_AUTH = "turn_vk_cookie_auth"
         const val KEY_LOCAL_PORT = "turn_local_port"
         const val KEY_THREADS = "turn_threads"
         const val KEY_TURN_DIAGNOSTICS_VISIBLE = "turn_diagnostics_visible"
