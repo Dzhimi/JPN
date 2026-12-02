@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ "jpn-1.3.5" ]
+    branches: [ "jpn-1.3.5", "Turn-fix" ]
   workflow_dispatch: # Manual build for the selected JPN branch
 
 permissions:
