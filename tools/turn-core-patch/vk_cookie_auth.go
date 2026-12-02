@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/url"
 	"strings"
+	"strconv"
 	"sync"
 	"time"
 
@@ -344,8 +345,19 @@ func mintVKCookieCall(ctx context.Context, linkID, cookieHeader string) (*vkCook
 		username: username,
 		password: password,
 		addresses: addresses,
-		expiresAt: time.Now().Add(credentialLifetime - cacheSafetyMargin),
+		expiresAt: vkCookieCredentialExpiry(username),
 	}, nil
+}
+
+
+func vkCookieCredentialExpiry(username string) time.Time {
+	index := strings.IndexByte(username, ':')
+	if index > 0 {
+		if timestamp, err := strconv.ParseInt(username[:index], 10, 64); err == nil {
+			return time.Unix(timestamp, 0).Add(-cacheSafetyMargin)
+		}
+	}
+	return time.Now().Add(credentialLifetime - cacheSafetyMargin)
 }
 
 func vkCookieResponseString(response map[string]interface{}, path ...string) (string, error) {
