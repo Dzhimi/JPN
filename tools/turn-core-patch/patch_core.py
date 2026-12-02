@@ -986,6 +986,59 @@ def patch_vk_captcha(client: Path) -> None:
     path.write_text(source, encoding="utf-8")
 
 
+
+def patch_vk_cookie_auth(client: Path) -> None:
+    path = client / "main.go"
+    source = path.read_text(encoding="utf-8")
+
+    source = replace_once(
+        source,
+        '\tvklink := flag.String("vk-link", "", "VK calls invite link \\"https://vk.com/call/join/...\\"")\n',
+        '\tvklink := flag.String("vk-link", "", "VK calls invite link \\"https://vk.com/call/join/...\\"")\n'
+        '\tvkLinksJSON := flag.String("vk-links-json", "", "JSON array of VK Call links for account-auth relay discovery")\n'
+        '\tvkCookieStdin := flag.Bool("vk-cookie-stdin", false, "read the VK account cookie header from stdin")\n',
+        "add VK account-auth command-line options",
+    )
+
+    source = replace_once(
+        source,
+        '\tflag.Parse()\n'
+        '\tif *peerAddr == "" {',
+        '\tflag.Parse()\n'
+        '\tif *vkCookieStdin {\n'
+        '\t\tvar links []string\n'
+        '\t\tif *vkLinksJSON != "" {\n'
+        '\t\t\tif err := json.Unmarshal([]byte(*vkLinksJSON), &links); err != nil {\n'
+        '\t\t\t\tlog.Fatalf("Invalid VK Call link list: %v", err)\n'
+        '\t\t\t}\n'
+        '\t\t} else if *vklink != "" {\n'
+        '\t\t\tlinks = []string{*vklink}\n'
+        '\t\t}\n'
+        '\t\tcookieBytes, err := io.ReadAll(os.Stdin)\n'
+        '\t\tif err != nil { log.Fatalf("Could not read VK account session: %v", err) }\n'
+        '\t\tif err := configureVKCookieAuth(string(cookieBytes), links); err != nil {\n'
+        '\t\t\tlog.Fatalf("VK account authentication setup failed: %v", err)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_AUTH] VK account authentication enabled; call links=%d", len(links))\n'
+        '\t}\n'
+        '\tif *peerAddr == "" {',
+        "read VK account cookie from stdin before starting TURN workers",
+    )
+
+    source = replace_once(
+        source,
+        'func getVkCredsCached(ctx context.Context, link string, streamID int, dialer *net.Dialer) (string, string, string, error) {',
+        'func getVkCredsCached(ctx context.Context, link string, streamID int, dialer *net.Dialer) (string, string, string, error) {\n'
+        '\tif vkCookieAuthEnabled() {\n'
+        '\t\treturn getVkCookieCredsCached(ctx, streamID)\n'
+        '\t}',
+        "route authenticated sessions through VK account credential pool",
+    )
+
+    path.write_text(source, encoding="utf-8")
+
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: patch_core.py /path/to/vk-turn-proxy/client")
@@ -1004,9 +1057,10 @@ def main() -> None:
     patch_captcha_diagnostics(client)
     patch_vk_captcha(client)
     patch_quota_recovery(client)
+    patch_vk_cookie_auth(client)
 
     templates = Path(__file__).resolve().parent
-    for name in ("turn_socket_protect_android.go", "turn_socket_protect_other.go"):
+    for name in ("turn_socket_protect_android.go", "turn_socket_protect_other.go", "vk_cookie_auth.go"):
         shutil.copy2(templates / name, client / name)
 
     print("Applied JPN per-socket VPN protection patch to vk-turn-proxy client.")
