@@ -1092,6 +1092,18 @@ def patch_graceful_shutdown(client: Path) -> None:
 
     source = replace_once(
         source,
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
+        '\t\tcancel()\n',
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("[JPN_SHUTDOWN] SIGTERM received")\n'
+        '\t\tcancel()\n'
+        '\t\tlog.Printf("[JPN_SHUTDOWN] root context cancelled")\n',
+        "trace SIGTERM handling without exiting the process",
+    )
+
+    source = replace_once(
+        source,
         '\twg := sync.WaitGroup{}\n'
         '\twg.Add(1)\n'
         '\tcontext.AfterFunc(dtlsctx, func() {',
@@ -1148,6 +1160,30 @@ def patch_graceful_shutdown(client: Path) -> None:
 
     source = replace_once(
         source,
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tif err := conn2.Close(); err != nil {',
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tlog.Printf("[STREAM %d] shutdown: closing local TURN pipe", streamID)\n'
+        '\t\tif err := conn2.Close(); err != nil {',
+        "trace local TURN pipe shutdown",
+    )
+
+    source = replace_once(
+        source,
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t})',
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[STREAM %d] shutdown: relay deadline applied", streamID)\n'
+        '\t})',
+        "trace relay deadline during shutdown",
+    )
+
+    source = replace_once(
+        source,
         '\tgo func() {\n'
         '\t\tdefer turncancel()\n'
         '\t\tbuf := make([]byte, 1600)\n'
@@ -1196,6 +1232,50 @@ def patch_graceful_shutdown(client: Path) -> None:
         '\t\t}\n'
         '\t}()',
         "log TURN allocation release",
+    )
+
+    source = replace_once(
+        source,
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t} else {\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation released", streamID)\n'
+        '\t\t}\n'
+        '\t}()',
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tlog.Printf("[STREAM %d] shutdown: sending TURN allocation release", streamID)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation release failed: %v", streamID, err1)\n'
+        '\t\t} else {\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation released", streamID)\n'
+        '\t\t}\n'
+        '\t}()',
+        "trace TURN allocation release result",
+    )
+
+    source = replace_once(
+        source,
+        '\twg.Wait()\n'
+        '\tif err := relayConn.SetDeadline(time.Time{}); err != nil {',
+        '\tlog.Printf("[STREAM %d] shutdown: waiting for TURN pipe workers", streamID)\n'
+        '\twg.Wait()\n'
+        '\tlog.Printf("[STREAM %d] shutdown: TURN pipe workers stopped", streamID)\n'
+        '\tif err := relayConn.SetDeadline(time.Time{}); err != nil {',
+        "trace TURN worker wait completion",
+    )
+
+    source = replace_once(
+        source,
+        '\twg1.Wait()\n}\n\n// sessionPool manages',
+        '\tlog.Printf("[JPN_SHUTDOWN] waiting for all stream loops")\n'
+        '\twg1.Wait()\n'
+        '\tlog.Printf("[JPN_SHUTDOWN] all stream loops stopped; main returning")\n'
+        '}\n\n// sessionPool manages',
+        "trace completion of all TURN stream loops",
     )
 
     path.write_text(source, encoding="utf-8")
