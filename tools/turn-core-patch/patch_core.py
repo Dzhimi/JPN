@@ -1065,6 +1065,140 @@ def patch_vk_cookie_auth(client: Path) -> None:
 
 
 
+
+def patch_graceful_shutdown(client: Path) -> None:
+    path = client / "main.go"
+    source = path.read_text(encoding="utf-8")
+
+    source = replace_once(
+        source,
+        '\tgo func() {\n'
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Terminating...\\n")\n'
+        '\t\tcancel()\n'
+        '\t\tselect {\n'
+        '\t\tcase <-signalChan:\n'
+        '\t\tcase <-time.After(5 * time.Second):\n'
+        '\t\t}\n'
+        '\t\tlog.Fatalf("Exit...\\n")\n'
+        '\t}()\n',
+        '\tgo func() {\n'
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
+        '\t\tcancel()\n'
+        '\t}()\n',
+        "allow TURN workers to finish graceful shutdown",
+    )
+
+    source = replace_once(
+        source,
+        '\twg := sync.WaitGroup{}\n'
+        '\twg.Add(1)\n'
+        '\tcontext.AfterFunc(dtlsctx, func() {',
+        '\twg := sync.WaitGroup{}\n'
+        '\twg.Add(2)\n'
+        '\tcontext.AfterFunc(dtlsctx, func() {',
+        "wait for both DTLS packet workers",
+    )
+
+    source = replace_once(
+        source,
+        '\tgo func() {\n'
+        '\t\tfor {\n'
+        '\t\t\tselect {\n'
+        '\t\t\tcase <-dtlsctx.Done():\n'
+        '\t\t\t\treturn\n'
+        '\t\t\tcase pkt := <-inboundChan:',
+        '\tgo func() {\n'
+        '\t\tdefer wg.Done()\n'
+        '\t\tfor {\n'
+        '\t\t\tselect {\n'
+        '\t\t\tcase <-dtlsctx.Done():\n'
+        '\t\t\t\treturn\n'
+        '\t\t\tcase pkt := <-inboundChan:',
+        "track DTLS outbound packet worker",
+    )
+
+    source = replace_once(
+        source,
+        '\twg := sync.WaitGroup{}\n'
+        '\twg.Add(1)\n'
+        '\tturnctx, turncancel := context.WithCancel(ctx)\n'
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t\t// Do not set conn2 deadline (conn2 can sometimes be listenConn if direct mode is used)\n'
+        '\t})',
+        '\twg := sync.WaitGroup{}\n'
+        '\twg.Add(2)\n'
+        '\tturnctx, turncancel := context.WithCancel(ctx)\n'
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tif err := conn2.Close(); err != nil {\n'
+        '\t\t\tlog.Printf("[STREAM %d] failed to close local TURN pipe: %s", streamID, err)\n'
+        '\t\t}\n'
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t})',
+        "close both sides of TURN pipe on cancellation",
+    )
+
+    source = replace_once(
+        source,
+        '\tgo func() {\n'
+        '\t\tdefer turncancel()\n'
+        '\t\tbuf := make([]byte, 1600)\n'
+        '\t\tfor {\n'
+        '\t\t\tif turnctx.Err() != nil {',
+        '\tgo func() {\n'
+        '\t\tdefer wg.Done()\n'
+        '\t\tdefer turncancel()\n'
+        '\t\tbuf := make([]byte, 1600)\n'
+        '\t\tfor {\n'
+        '\t\t\tif turnctx.Err() != nil {',
+        "wait for local-to-relay TURN worker",
+    )
+
+    source = replace_once(
+        source,
+        '\t\t\t\t} else {\n'
+        '\t\t\t\t\tlog.Printf("[STREAM %d] %s", streamID, err)\n'
+        '\t\t\t\t\ttime.Sleep(2 * time.Second)\n'
+        '\t\t\t\t}\n',
+        '\t\t\t\t} else {\n'
+        '\t\t\t\t\tlog.Printf("[STREAM %d] %s", streamID, err)\n'
+        '\t\t\t\t\tselect {\n'
+        '\t\t\t\t\tcase <-ctx.Done():\n'
+        '\t\t\t\t\t\treturn\n'
+        '\t\t\t\t\tcase <-time.After(2 * time.Second):\n'
+        '\t\t\t\t\t}\n'
+        '\t\t\t\t}\n',
+        "make TURN worker retry delay cancellable",
+    )
+
+    source = replace_once(
+        source,
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t}\n'
+        '\t}()',
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t} else {\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation released", streamID)\n'
+        '\t\t}\n'
+        '\t}()',
+        "log TURN allocation release",
+    )
+
+    path.write_text(source, encoding="utf-8")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: patch_core.py /path/to/vk-turn-proxy/client")
@@ -1084,6 +1218,7 @@ def main() -> None:
     patch_vk_captcha(client)
     patch_quota_recovery(client)
     patch_vk_cookie_auth(client)
+    patch_graceful_shutdown(client)
 
     templates = Path(__file__).resolve().parent
     for name in ("turn_socket_protect_android.go", "turn_socket_protect_other.go", "vk_cookie_auth.go"):
