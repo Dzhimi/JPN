@@ -92,7 +92,6 @@ class VKAuthActivity : Activity() {
     private fun tryHarvestCookies() {
         if (completed) return
         val manager = CookieManager.getInstance()
-        manager.flush()
 
         val remixsid = findCookie(
             manager,
@@ -107,6 +106,7 @@ class VKAuthActivity : Activity() {
             "p"
         )
         if (remixsid.isNullOrBlank() || p.isNullOrBlank()) return
+        manager.flush()
 
         val cookieHeader = "remixsid=$remixsid; p=$p"
         runCatching { VKCookieStore.save(this, cookieHeader) }
