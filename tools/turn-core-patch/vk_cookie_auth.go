@@ -114,22 +114,25 @@ func vkCookieJoinLinkID(raw string) (string, error) {
 	return id, nil
 }
 
-func getVkCookieCredsCached(ctx context.Context, streamID int) (string, string, string, error) {
-	slotID := getCacheID(streamID)
+func preflightVKCookieAuth(ctx context.Context, requiredSlots int) error {
 	vkCookieAuth.mu.Lock()
 	defer vkCookieAuth.mu.Unlock()
-
 	if !vkCookieAuth.enabled {
-		return "", "", "", errors.New("VK account auth is not configured")
+		return errors.New("VK account auth is not configured")
 	}
-	for len(vkCookieAuth.slots) <= slotID && vkCookieAuth.nextLink < len(vkCookieAuth.links) {
+	return ensureVKCookieSlotsLocked(ctx, requiredSlots)
+}
+
+func ensureVKCookieSlotsLocked(ctx context.Context, requiredSlots int) error {
+	for len(vkCookieAuth.slots) < requiredSlots && vkCookieAuth.nextLink < len(vkCookieAuth.links) {
 		linkIndex := vkCookieAuth.nextLink
 		vkCookieAuth.nextLink++
 		creds, err := mintVKCookieCall(ctx, vkCookieAuth.links[linkIndex], vkCookieAuth.header)
 		if err != nil {
-			return "", "", "", fmt.Errorf("VK account auth: call link %d: %w", linkIndex+1, err)
+			return fmt.Errorf("VK account auth: call link %d: %w", linkIndex+1, err)
 		}
 		vkCookieAuth.calls[linkIndex] = creds
+		before := len(vkCookieAuth.slots)
 		for _, address := range creds.addresses {
 			if address == "" || vkCookieAuth.seen[address] {
 				continue
@@ -140,13 +143,27 @@ func getVkCookieCredsCached(ctx context.Context, streamID int) (string, string, 
 				address: address,
 			})
 		}
-		log.Printf("[JPN_AUTH] VK account link %d returned %d distinct relay address(es)", linkIndex+1, len(creds.addresses))
+		log.Printf("[JPN_AUTH] VK account link %d returned %d new distinct relay address(es)", linkIndex+1, len(vkCookieAuth.slots)-before)
 	}
-	if slotID >= len(vkCookieAuth.slots) {
-		return "", "", "", fmt.Errorf(
-			"VK account auth: only %d distinct TURN relays were returned by %d call link(s); credential slot %d is unfilled (add another call link or reduce TURN connections)",
-			len(vkCookieAuth.slots), len(vkCookieAuth.links), slotID,
+	if len(vkCookieAuth.slots) < requiredSlots {
+		return fmt.Errorf(
+			"only %d distinct TURN relay(s) were returned by %d call link(s), but %d credential slot(s) are required; add more/different call links or reduce TURN connections",
+			len(vkCookieAuth.slots), len(vkCookieAuth.links), requiredSlots,
 		)
+	}
+	return nil
+}
+
+func getVkCookieCredsCached(ctx context.Context, streamID int) (string, string, string, error) {
+	slotID := getCacheID(streamID)
+	vkCookieAuth.mu.Lock()
+	defer vkCookieAuth.mu.Unlock()
+
+	if !vkCookieAuth.enabled {
+		return "", "", "", errors.New("VK account auth is not configured")
+	}
+	if err := ensureVKCookieSlotsLocked(ctx, slotID+1); err != nil {
+		return "", "", "", err
 	}
 
 	slot := vkCookieAuth.slots[slotID]
