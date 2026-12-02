@@ -1280,15 +1280,15 @@ def patch_graceful_shutdown(client: Path) -> None:
 
     source = replace_once(
         source,
-        'func main() {\\n'
-        '\\t// Route all Go DNS lookups through the protected resolver.\\n'
-        '\\tnet.DefaultResolver = getCustomNetDialer().Resolver',
-        'func main() {\\n'
-        '\\t// Android Process.destroy() closes child stdout/stderr pipes.\\n'
-        '\\t// Ignore SIGPIPE so SIGTERM cleanup can continue after that close.\\n'
-        '\\tsignal.Ignore(syscall.SIGPIPE)\\n'
-        '\\t// Route all Go DNS lookups through the protected resolver.\\n'
-        '\\tnet.DefaultResolver = getCustomNetDialer().Resolver',
+        'func main() {\n'
+        '\t// Route all Go DNS lookups through the protected resolver.\n'
+        '\tnet.DefaultResolver = getCustomNetDialer().Resolver',
+        'func main() {\n'
+        '\t// Android Process.destroy() closes child stdout/stderr pipes.\n'
+        '\t// Ignore SIGPIPE so SIGTERM cleanup can continue after that close.\n'
+        '\tsignal.Ignore(syscall.SIGPIPE)\n'
+        '\t// Route all Go DNS lookups through the protected resolver.\n'
+        '\tnet.DefaultResolver = getCustomNetDialer().Resolver',
         "ignore SIGPIPE during Android graceful shutdown",
     )
 
