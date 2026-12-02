@@ -508,6 +508,29 @@ class XrayVpnService : VpnService() {
 
     private fun stopCoreAndTunnel() {
         clearCaptchaNotification()
+
+        // Stop the TURN process first while the VPN interface and protected
+        // socket bridge are still alive. SIGTERM lets Go cancel every worker,
+        // close its TURN allocations and release the relay sessions gracefully.
+        val child = turnProcess
+        turnProcess = null
+        if (child != null) {
+            TurnDiagnostics.record(this, "Запрос штатного отключения всех TURN-потоков")
+            runCatching { child.destroy() }
+            val exited = child.waitFor(8, TimeUnit.SECONDS)
+            if (!exited) {
+                TurnDiagnostics.record(this, "TURN-потоки не завершились за 8 секунд; принудительная остановка процесса")
+                child.destroyForcibly()
+                // Do not release the listener/protection socket or allow a new
+                // TURN instance to start until the old process is truly gone.
+                child.waitFor()
+            }
+            val exitCode = child.exitValue()
+            TurnDiagnostics.record(this, "TURN-процесс и его потоки остановлены (код: $exitCode)")
+            TurnDiagnostics.setProcessState(this, false, exitCode)
+        }
+
+        // Xray is stopped only after TURN has had time to release its allocations.
         if (coreStarted) {
             runCatching {
                 LibXray.invoke(
@@ -518,25 +541,6 @@ class XrayVpnService : VpnService() {
                 )
             }
             coreStarted = false
-        }
-
-        val child = turnProcess
-        turnProcess = null
-        if (child != null) {
-            TurnDiagnostics.record(this, "Остановка TURN-процесса")
-            runCatching { child.destroy() }
-            var exited = child.waitFor(1, TimeUnit.SECONDS)
-            if (!exited) {
-                TurnDiagnostics.record(this, "TURN-процесс не завершился штатно; принудительная остановка")
-                child.destroyForcibly()
-                // Do not release the listener/protection socket or allow a new
-                // TURN instance to start until the old process is truly gone.
-                child.waitFor()
-                exited = true
-            }
-            val exitCode = child.exitValue()
-            TurnDiagnostics.record(this, "TURN-процесс полностью остановлен (код: $exitCode)")
-            TurnDiagnostics.setProcessState(this, false, exitCode)
         }
 
         getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).edit()
