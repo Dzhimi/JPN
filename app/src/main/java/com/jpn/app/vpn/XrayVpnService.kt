@@ -14,8 +14,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
-import android.system.Os
-import android.system.OsConstants
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -511,26 +509,17 @@ class XrayVpnService : VpnService() {
     private fun stopCoreAndTunnel() {
         clearCaptchaNotification()
 
-        // Stop the TURN process first while the VPN interface and protected
-        // socket bridge are still alive. Do NOT call Process.destroy(): Android's
-        // implementation also closes the child's stdout/stderr pipes, which can
-        // deliver SIGPIPE to Go while it is logging its graceful shutdown.
+        // Process.destroy() sends SIGTERM and closes the child's stdout/stderr
+        // pipes. The Go client ignores SIGPIPE so its cleanup can continue.
         val child = turnProcess
         turnProcess = null
         if (child != null) {
-            val childPid = child.pid().toInt()
-            TurnDiagnostics.record(this, "Запрос штатного отключения всех TURN-потоков (PID: $childPid)")
-            runCatching { Os.kill(childPid, OsConstants.SIGTERM) }
-                .onFailure { error ->
-                    TurnDiagnostics.record(this, "Не удалось отправить SIGTERM TURN-процессу: ${error.message ?: error.javaClass.simpleName}")
-                }
+            TurnDiagnostics.record(this, "Запрос штатного отключения всех TURN-потоков")
+            runCatching { child.destroy() }
             val exited = child.waitFor(8, TimeUnit.SECONDS)
             if (!exited) {
-                TurnDiagnostics.record(this, "TURN-потоки не завершились за 8 секунд; отправка SIGKILL")
-                runCatching { Os.kill(childPid, OsConstants.SIGKILL) }
-                    .onFailure { error ->
-                        TurnDiagnostics.record(this, "Не удалось отправить SIGKILL TURN-процессу: ${error.message ?: error.javaClass.simpleName}")
-                    }
+                TurnDiagnostics.record(this, "TURN-потоки не завершились за 8 секунд; принудительная остановка процесса")
+                child.destroyForcibly()
                 // Keep the VPN interface and socket protector alive until the
                 // old process has actually exited.
                 child.waitFor()
