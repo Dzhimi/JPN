@@ -14,6 +14,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -510,19 +512,27 @@ class XrayVpnService : VpnService() {
         clearCaptchaNotification()
 
         // Stop the TURN process first while the VPN interface and protected
-        // socket bridge are still alive. SIGTERM lets Go cancel every worker,
-        // close its TURN allocations and release the relay sessions gracefully.
+        // socket bridge are still alive. Do NOT call Process.destroy(): Android's
+        // implementation also closes the child's stdout/stderr pipes, which can
+        // deliver SIGPIPE to Go while it is logging its graceful shutdown.
         val child = turnProcess
         turnProcess = null
         if (child != null) {
-            TurnDiagnostics.record(this, "Запрос штатного отключения всех TURN-потоков")
-            runCatching { child.destroy() }
+            val childPid = child.pid().toInt()
+            TurnDiagnostics.record(this, "Запрос штатного отключения всех TURN-потоков (PID: $childPid)")
+            runCatching { Os.kill(childPid, OsConstants.SIGTERM) }
+                .onFailure { error ->
+                    TurnDiagnostics.record(this, "Не удалось отправить SIGTERM TURN-процессу: ${error.message ?: error.javaClass.simpleName}")
+                }
             val exited = child.waitFor(8, TimeUnit.SECONDS)
             if (!exited) {
-                TurnDiagnostics.record(this, "TURN-потоки не завершились за 8 секунд; принудительная остановка процесса")
-                child.destroyForcibly()
-                // Do not release the listener/protection socket or allow a new
-                // TURN instance to start until the old process is truly gone.
+                TurnDiagnostics.record(this, "TURN-потоки не завершились за 8 секунд; отправка SIGKILL")
+                runCatching { Os.kill(childPid, OsConstants.SIGKILL) }
+                    .onFailure { error ->
+                        TurnDiagnostics.record(this, "Не удалось отправить SIGKILL TURN-процессу: ${error.message ?: error.javaClass.simpleName}")
+                    }
+                // Keep the VPN interface and socket protector alive until the
+                // old process has actually exited.
                 child.waitFor()
             }
             val exitCode = child.exitValue()
