@@ -57,6 +57,12 @@ jobs:
       - name: Patch TURN core for JPN socket protection
         run: python3 tools/turn-core-patch/patch_core.py vk-turn-proxy/client
 
+      - name: Patch Pion TURN allocation shutdown
+        working-directory: vk-turn-proxy
+        run: |
+          go mod download github.com/pion/turn/v5
+          python3 ../tools/turn-core-patch/patch_pion_close.py "$(go env GOMODCACHE)/github.com/pion/turn/v5@v5.0.3"
+
       - name: Build and package TURN core (arm64)
         working-directory: vk-turn-proxy
         env:
