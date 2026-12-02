@@ -55,6 +55,7 @@ def main() -> None:
         '\t}\n'
         '\n'
         '\tt.resultCh <- res\n'
+        '\\n'
         '\treturn true\n'
         '}\n',
         'func (t *Transaction) WriteResult(res TransactionResult) bool {\n'
