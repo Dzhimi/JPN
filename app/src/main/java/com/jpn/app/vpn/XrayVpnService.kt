@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import com.jpn.app.VKCookieStore
 import android.content.Intent
 import android.net.VpnService
 import android.service.quicksettings.TileService
@@ -335,12 +336,24 @@ class XrayVpnService : VpnService() {
     private fun startTurnClient(turnConfig: JSONObject, socketProtectionName: String) {
         TurnDiagnostics.record(this, "Подготовка TURN-клиента")
         val peer = turnConfig.optString("peer").trim()
-        val vkLink = turnConfig.optString("vkLink").trim()
+        val fallbackVkLink = turnConfig.optString("vkLink").trim()
+        val linksArray = turnConfig.optJSONArray("vkLinks")
+        val vkLinks = if (linksArray != null) {
+            (0 until linksArray.length()).map { linksArray.optString(it).trim() }
+                .filter { it.isNotBlank() }.distinct()
+        } else {
+            listOf(fallbackVkLink).filter { it.isNotBlank() }
+        }
+        val vkLink = vkLinks.firstOrNull().orEmpty()
+        val vkCookieAuth = turnConfig.optBoolean("vkCookieAuth", false)
         val listen = turnConfig.optString("listen", "127.0.0.1:9000").trim()
         val threads = turnConfig.optInt("threads", 40).coerceIn(1, 64)
         val streamsPerCredential = 10
-        if (peer.isBlank() || vkLink.isBlank()) {
+        if (peer.isBlank() || vkLinks.isEmpty()) {
             throw IllegalStateException("Не заполнены адрес TURN-сервера и ссылка VK Calls")
+        }
+        if (vkCookieAuth && !VKCookieStore.hasSavedCookie(this)) {
+            throw IllegalStateException("Сначала войди в аккаунт VK в настройках TURN")
         }
 
         // Android extracts jniLibs into nativeLibraryDir with executable
@@ -350,7 +363,7 @@ class XrayVpnService : VpnService() {
             throw IllegalStateException("TURN-ядро не найдено в APK или не имеет права на запуск")
         }
 
-        val command = listOf(
+        val command = mutableListOf(
             executable.absolutePath,
             "-peer", peer,
             "-vk-link", vkLink,
@@ -360,6 +373,12 @@ class XrayVpnService : VpnService() {
             "-udp",
             "--manual-captcha"
         )
+        if (vkCookieAuth) {
+            command.addAll(listOf(
+                "-vk-links-json", JSONArray(vkLinks).toString(),
+                "-vk-cookie-stdin"
+            ))
+        }
         val builder = ProcessBuilder(command).redirectErrorStream(true)
         builder.directory(filesDir)
         builder.environment()["JPN_TURN_PROTECT_SOCKET"] = "@$socketProtectionName"
@@ -373,6 +392,22 @@ class XrayVpnService : VpnService() {
         TurnDiagnostics.record(this, "Параметры запуска: запрошено потоков: $threads; потоков на credential cache: $streamsPerCredential")
         TurnDiagnostics.record(this, "Запуск Go TURN-процесса")
         val child = builder.start()
+        if (vkCookieAuth) {
+            val cookieHeader = VKCookieStore.load(this)
+                ?: run {
+                    child.destroyForcibly()
+                    throw IllegalStateException("Не удалось прочитать сохранённую сессию VK")
+                }
+            try {
+                child.outputStream.use { stream ->
+                    stream.write(cookieHeader.toByteArray(Charsets.UTF_8))
+                    stream.flush()
+                }
+            } catch (error: Exception) {
+                child.destroyForcibly()
+                throw IllegalStateException("Не удалось передать сессию VK в TURN-ядро", error)
+            }
+        }
         turnProcess = child
         TurnDiagnostics.setProcessState(this, true, null)
 
