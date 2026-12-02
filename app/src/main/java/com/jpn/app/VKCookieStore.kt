@@ -30,9 +30,10 @@ object VKCookieStore {
             .put(cipher.iv)
             .put(encrypted)
             .array()
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        val persisted = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(PREF_COOKIE, Base64.encodeToString(payload, Base64.NO_WRAP))
-            .apply()
+            .commit()
+        check(persisted) { "Could not persist encrypted VK session" }
     }
 
     fun load(context: Context): String? {
