@@ -1,6 +1,7 @@
 package com.jpn.app
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.InputType
@@ -15,6 +16,7 @@ class TurnSettingsActivity : Activity() {
 
     private lateinit var vkLinkInput: EditText
     private lateinit var threadsInput: EditText
+    private lateinit var vkAuthStatus: TextView
     private var diagnosticsTapCount = 0
     private var lastDiagnosticsTap = 0L
 
@@ -78,6 +80,20 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
+        vkAuthStatus = TextView(this).apply {
+            textSize = 13f
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        root.addView(vkAuthStatus)
+        root.addView(Button(this).apply {
+            text = "Войти через VK"
+            setOnClickListener {
+                startActivity(Intent(this@TurnSettingsActivity, VKAuthActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
         root.addView(TextView(this).apply {
             text = "Общее количество подключений"
             textSize = 14f
@@ -104,6 +120,17 @@ class TurnSettingsActivity : Activity() {
         val scroll = ScrollView(this).apply { addView(root) }
         setContentView(scroll)
         JpnTheme.apply(this, scroll)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::vkAuthStatus.isInitialized) {
+            vkAuthStatus.text = if (VKCookieStore.hasSavedCookie(this)) {
+                "Аккаунт VK: сессия сохранена на устройстве"
+            } else {
+                "Аккаунт VK: не авторизован"
+            }
+        }
     }
 
     private fun saveSettings() {
