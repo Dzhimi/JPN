@@ -146,9 +146,40 @@ func ensureVKCookieSlotsLocked(ctx context.Context, requiredSlots int) error {
 		}
 		log.Printf("[JPN_AUTH] VK account link %d returned %d new distinct relay address(es)", linkIndex+1, len(vkCookieAuth.slots)-before)
 	}
+	if len(vkCookieAuth.slots) < requiredSlots && len(vkCookieAuth.links) > 0 {
+		// Diagnostic-only experiment: ask VK for the same Call link again using
+		// fresh anonymous sessions. Do not add these credentials to the live slot
+		// pool yet: each response has its own username/password and needs a
+		// separate credential-cache entry before its relay can safely be used.
+		probeSeen := make(map[string]bool, len(vkCookieAuth.seen))
+		for address := range vkCookieAuth.seen {
+			probeSeen[address] = true
+		}
+		for attempt := 1; attempt <= 2; attempt++ {
+			probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+			probed, probeErr := mintVKCookieCall(probeCtx, vkCookieAuth.links[0], vkCookieAuth.header)
+			cancel()
+			if probeErr != nil {
+				log.Printf("[JPN_AUTH_PROBE] same-link attempt=%d failed: %v", attempt, probeErr)
+				continue
+			}
+			newDistinct := 0
+			for _, address := range probed.addresses {
+				if address == "" || probeSeen[address] {
+					continue
+				}
+				probeSeen[address] = true
+				newDistinct++
+			}
+			log.Printf(
+				"[JPN_AUTH_PROBE] same-link attempt=%d returned=%d new_distinct=%d cumulative_distinct=%d",
+				attempt, len(probed.addresses), newDistinct, len(probeSeen),
+			)
+		}
+	}
 	if len(vkCookieAuth.slots) < requiredSlots {
 		return fmt.Errorf(
-			"only %d distinct TURN relay(s) were returned by %d call link(s), but %d credential slot(s) are required; add more/different call links or reduce TURN connections",
+			"only %d distinct TURN relay(s) were returned by %d call link(s), but %d credential slot(s) are required; see JPN_AUTH_PROBE diagnostics for same-link repeat results",
 			len(vkCookieAuth.slots), len(vkCookieAuth.links), requiredSlots,
 		)
 	}
