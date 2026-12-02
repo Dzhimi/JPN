@@ -1003,8 +1003,16 @@ def patch_vk_cookie_auth(client: Path) -> None:
     source = replace_once(
         source,
         '\tflag.Parse()\n'
+        '\tif *streamsPerCredential < 1 {\n'
+        '\t\tlog.Panicf("streams-per-cred must be at least 1")\n'
+        '\t}\n'
+        '\tstreamsPerCache = *streamsPerCredential\n'
         '\tif *peerAddr == "" {',
         '\tflag.Parse()\n'
+        '\tif *streamsPerCredential < 1 {\n'
+        '\t\tlog.Panicf("streams-per-cred must be at least 1")\n'
+        '\t}\n'
+        '\tstreamsPerCache = *streamsPerCredential\n'
         '\tif *vkCookieStdin {\n'
         '\t\tvar links []string\n'
         '\t\tif *vkLinksJSON != "" {\n'
@@ -1023,6 +1031,24 @@ def patch_vk_cookie_auth(client: Path) -> None:
         '\t}\n'
         '\tif *peerAddr == "" {',
         "read VK account cookie from stdin before starting TURN workers",
+    )
+
+    source = replace_once(
+        source,
+        '\tif idx := strings.IndexAny(link, "/?#"); idx != -1 {\n'
+        '\t\tlink = link[:idx]\n'
+        '\t}\n',
+        '\tif idx := strings.IndexAny(link, "/?#"); idx != -1 {\n'
+        '\t\tlink = link[:idx]\n'
+        '\t}\n'
+        '\tif vkCookieAuthEnabled() {\n'
+        '\t\trequiredSlots := ((*n - 1) / streamsPerCache) + 1\n'
+        '\t\tif err := preflightVKCookieAuth(ctx, requiredSlots); err != nil {\n'
+        '\t\t\tlog.Fatalf("VK account relay preflight failed: %v", err)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_AUTH] Relay preflight passed: %d distinct relay slot(s)", requiredSlots)\n'
+        '\t}\n',
+        "preflight distinct relay capacity before starting worker sockets",
     )
 
     source = replace_once(
