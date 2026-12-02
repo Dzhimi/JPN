@@ -1104,6 +1104,7 @@ def patch_graceful_shutdown(client: Path) -> None:
     source = replace_once(
         source,
         '\tgo func() {\n'
+        '\t\tdefer dtlscancel()\n'
         '\t\tfor {\n'
         '\t\t\tselect {\n'
         '\t\t\tcase <-dtlsctx.Done():\n'
@@ -1111,6 +1112,7 @@ def patch_graceful_shutdown(client: Path) -> None:
         '\t\t\tcase pkt := <-inboundChan:',
         '\tgo func() {\n'
         '\t\tdefer wg.Done()\n'
+        '\t\tdefer dtlscancel()\n'
         '\t\tfor {\n'
         '\t\t\tselect {\n'
         '\t\t\tcase <-dtlsctx.Done():\n'
