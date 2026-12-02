@@ -850,9 +850,9 @@ class MainActivity : Activity() {
             clipToPadding = false
             setFillViewport(false)
             setPadding(0, dp(4), 0, dp(8))
-            addView(lowerContent, android.widget.ScrollView.LayoutParams(
-                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
-                android.widget.ScrollView.LayoutParams.WRAP_CONTENT
+            addView(lowerContent, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         root.addView(scroll, LinearLayout.LayoutParams(
