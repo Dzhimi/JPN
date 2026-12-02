@@ -529,14 +529,6 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(0, dp(8), 0, 0)
-            addView(TextView(this@MainActivity).apply {
-                text = "SECURE TUNNEL"
-                textSize = 10f
-                letterSpacing = 0.24f
-                gravity = Gravity.CENTER
-                setTextColor(JpnTheme.textSecondary(this@MainActivity))
-                setPadding(0, 0, 0, dp(12))
-            }, matchWidth())
             addView(vpnButton, LinearLayout.LayoutParams(dp(148), dp(148)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
@@ -830,44 +822,43 @@ class MainActivity : Activity() {
                 startActivity(Intent(this@MainActivity, SettingsMenuActivity::class.java))
             }
         }
-        val brandTitle = TextView(this).apply {
-            text = "JPN"
-            textSize = 27f
-            letterSpacing = 0.16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(JpnTheme.accent(this@MainActivity))
-        }
-        val brandSubtitle = TextView(this).apply {
-            text = "SECURE NETWORK"
-            textSize = 9f
-            letterSpacing = 0.22f
-            setTextColor(JpnTheme.textSecondary(this@MainActivity))
-        }
-        val brandBlock = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(brandTitle, matchWidth())
-            addView(brandSubtitle, matchWidth())
-        }
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(4), dp(2), dp(8))
-            addView(brandBlock, LinearLayout.LayoutParams(0, dp(52), 1f))
+            setPadding(0, dp(2), 0, dp(4))
             addView(settingsButton, LinearLayout.LayoutParams(dp(44), dp(44)))
         }
         root.addView(topBar, 0, matchWidth())
 
+        // Keep the settings/VPN area fixed; only the server lists and the
+        // subscription action area scroll.
+        root.removeView(serverCard)
+        root.removeView(addSubscriptionArea)
+        val lowerContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(serverCard, matchWidth())
+            addView(addSubscriptionArea, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(18)
+                bottomMargin = dp(12)
+            })
+        }
         val scroll = android.widget.ScrollView(this).apply {
-            isFillViewport = true
+            isFillViewport = false
             clipToPadding = false
-            setPadding(0, 0, 0, dp(8))
-            addView(root, android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            setFillViewport(false)
+            setPadding(0, dp(4), 0, dp(8))
+            addView(lowerContent, android.widget.ScrollView.LayoutParams(
+                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
+                android.widget.ScrollView.LayoutParams.WRAP_CONTENT
             ))
         }
-        screen.addView(scroll, android.widget.FrameLayout.LayoutParams(
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        screen.addView(root, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
@@ -2241,10 +2232,10 @@ class MainActivity : Activity() {
         if (::statusView.isInitialized) {
             val darkTheme = JpnTheme.isDark(this)
             val statusColor = when (state) {
-                "connected" -> if (darkTheme) 0xFF35DDF5.toInt() else JpnTheme.accent(this)
-                "connecting" -> if (darkTheme) 0xFF328CFF.toInt() else 0xFF2376C5.toInt()
+                "connected" -> if (darkTheme) 0xFF35DDF5.toInt() else 0xFF087FC4.toInt()
+                "connecting" -> 0xFFFFC247.toInt()
                 "error" -> 0xFFFF5574.toInt()
-                else -> JpnTheme.textSecondary(this)
+                else -> 0xFFFF5574.toInt()
             }
             statusView.setTextColor(statusColor)
         }
@@ -2298,9 +2289,9 @@ class MainActivity : Activity() {
         val connecting = state == "connecting"
         val darkTheme = JpnTheme.isDark(this)
         val accentColor = when {
-            connected -> if (darkTheme) 0xFF35DDF5.toInt() else JpnTheme.accent(this)
-            connecting -> if (darkTheme) 0xFF328CFF.toInt() else 0xFF2376C5.toInt()
-            else -> JpnTheme.accent(this)
+            connected -> if (darkTheme) 0xFF35DDF5.toInt() else 0xFF087FC4.toInt()
+            connecting -> 0xFFFFC247.toInt()
+            else -> 0xFFFF5574.toInt()
         }
         val fillColor = JpnTheme.surfaceRaised(this)
         vpnButton.setImageResource(R.drawable.jpn_power_symbol)
