@@ -43,6 +43,12 @@ jobs:
         run: |
           python3 tools/turn-core-patch/patch_core.py vk-turn-proxy/client
 
+      - name: Patch Pion TURN allocation shutdown
+        working-directory: vk-turn-proxy
+        run: |
+          go mod download github.com/pion/turn/v5
+          python3 ../tools/turn-core-patch/patch_pion_close.py "$(go env GOMODCACHE)/github.com/pion/turn/v5@v5.0.3"
+
       - name: Add pinned SRTP dependencies
         working-directory: vk-turn-proxy
         run: |
