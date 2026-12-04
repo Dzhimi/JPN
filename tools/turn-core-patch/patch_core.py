@@ -1315,12 +1315,115 @@ def main() -> None:
     patch_quota_recovery(client)
     patch_vk_cookie_auth(client)
     patch_graceful_shutdown(client)
+    patch_srtp(client)
 
     templates = Path(__file__).resolve().parent
     for name in ("turn_socket_protect_android.go", "turn_socket_protect_other.go", "vk_cookie_auth.go"):
         shutil.copy2(templates / name, client / name)
 
-    print("Applied JPN per-socket VPN protection patch to vk-turn-proxy client.")
+    srtp_dir = client / "srtpwrap"
+    srtp_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(templates / "srtp.go", srtp_dir / "srtp.go")
+
+    print("Applied JPN Android socket protection and Legacy/SRTP transport patches.")
+
+
+def patch_srtp(client: Path) -> None:
+    path = client / "main.go"
+    source = path.read_text(encoding="utf-8")
+
+    source = replace_once(
+        source,
+        '\t"github.com/pion/logging"\n',
+        '\t"github.com/pion/logging"\n'
+        '\t"github.com/cacggghp/vk-turn-proxy/client/srtpwrap"\n',
+        "import JPN SRTP transport",
+    )
+
+    source = replace_once(
+        source,
+        '\tisDebug              bool\n',
+        '\tisDebug              bool\n'
+        '\tuseSRTP              bool\n',
+        "add SRTP transport state",
+    )
+
+    source = replace_once(
+        source,
+        '\tmanualCaptchaFlag := flag.Bool("manual-captcha", false, "skip auto captcha solving, use manual mode immediately")\n',
+        '\tmanualCaptchaFlag := flag.Bool("manual-captcha", false, "skip auto captcha solving, use manual mode immediately")\n'
+        '\tsrtpFlag := flag.Bool("srtp", false, "use DTLS-SRTP transport; requires an SRTP-enabled server")\n',
+        "add SRTP CLI flag",
+    )
+
+    source = replace_once(
+        source,
+        '\tflag.Parse()\n',
+        '\tflag.Parse()\n'
+        '\tuseSRTP = *srtpFlag\n'
+        '\tif useSRTP {\n'
+        '\t\tlog.Printf("[JPN_SRTP] SRTP transport selected; server must run in -srtp mode")\n'
+        '\t}\n',
+        "apply SRTP CLI flag",
+    )
+
+    start = source.index("func oneDtlsConnection(")
+    end = source.index("\ntype connectedUDPConn", start)
+    block = source[start:end]
+
+    old = (
+        '\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_START stream=%d", streamID)\n'
+        '\tdtlsConn, err1 := dtlsFunc(dtlsctx, conn1, peer)\n'
+        '\tif err1 != nil {\n'
+        '\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_FAILED stream=%d error=%v", streamID, err1)\n'
+        '\t\treturn fmt.Errorf("failed to connect DTLS: %s", err1)\n'
+        '\t}\n'
+        '\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_OK stream=%d", streamID)\n'
+        '\tdefer func() {\n'
+        '\t\tif closeErr := dtlsConn.Close(); closeErr != nil {\n'
+        '\t\t\tlog.Printf("[STREAM %d] failed to close DTLS connection: %s", streamID, closeErr)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[STREAM %d] Closed DTLS connection\\n", streamID)\n'
+        '\t}()\n'
+        '\tlog.Printf("[STREAM %d] Established DTLS connection!\\n", streamID)\n'
+    )
+    new = (
+        '\tvar transportConn net.Conn\n'
+        '\ttransportName := "DTLS"\n'
+        '\tif useSRTP {\n'
+        '\t\ttransportName = "SRTP"\n'
+        '\t\tlog.Printf("[JPN_DIAG] SRTP_HANDSHAKE_START stream=%d", streamID)\n'
+        '\t\ttransportConn, err1 = srtpwrap.Client(dtlsctx, conn1, peer, nil)\n'
+        '\t\tif err1 != nil {\n'
+        '\t\t\tlog.Printf("[JPN_DIAG] SRTP_HANDSHAKE_FAILED stream=%d error=%v", streamID, err1)\n'
+        '\t\t\treturn fmt.Errorf("failed to connect SRTP: %w", err1)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_DIAG] SRTP_HANDSHAKE_OK stream=%d", streamID)\n'
+        '\t} else {\n'
+        '\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_START stream=%d", streamID)\n'
+        '\t\ttransportConn, err1 = dtlsFunc(dtlsctx, conn1, peer)\n'
+        '\t\tif err1 != nil {\n'
+        '\t\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_FAILED stream=%d error=%v", streamID, err1)\n'
+        '\t\t\treturn fmt.Errorf("failed to connect DTLS: %s", err1)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_OK stream=%d", streamID)\n'
+        '\t}\n'
+        '\tdefer func() {\n'
+        '\t\tif closeErr := transportConn.Close(); closeErr != nil {\n'
+        '\t\t\tlog.Printf("[STREAM %d] failed to close %s connection: %s", streamID, transportName, closeErr)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[STREAM %d] Closed %s connection", streamID, transportName)\n'
+        '\t}()\n'
+        '\tlog.Printf("[STREAM %d] Established %s connection!", streamID, transportName)\n'
+    )
+    block = replace_once(block, old, new, "replace DTLS-only worker with Legacy/SRTP transport")
+    block = block.replace("dtlsConn.SetDeadline", "transportConn.SetDeadline")
+    block = block.replace("dtlsConn.Write", "transportConn.Write")
+    block = block.replace("dtlsConn.Read", "transportConn.Read")
+    if "dtlsConn" in block:
+        raise RuntimeError("unexpected dtlsConn reference remains in oneDtlsConnection")
+    source = source[:start] + block + source[end:]
+    path.write_text(source, encoding="utf-8")
 
 
 if __name__ == "__main__":

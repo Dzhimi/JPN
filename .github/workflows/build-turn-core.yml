@@ -3,7 +3,7 @@ name: Build JPN TURN core (arm64)
 on:
   push:
     branches:
-      - jpn-1.2.0-whis-turn
+      - Turn-fix
     paths:
       - '.github/workflows/build-turn-core.yml'
       - 'tools/turn-core-patch/**'
@@ -39,9 +39,20 @@ jobs:
           ndk-version: r26d
           add-to-path: false
 
-      - name: Patch Go core for JPN per-socket protection
+      - name: Patch Go core for JPN socket protection and SRTP
         run: |
           python3 tools/turn-core-patch/patch_core.py vk-turn-proxy/client
+
+      - name: Add pinned SRTP dependencies
+        working-directory: vk-turn-proxy
+        run: |
+          go mod edit -require=github.com/pion/rtp@v1.10.1 -require=github.com/pion/srtp/v3@v3.0.10
+          go mod download github.com/pion/rtp@v1.10.1 github.com/pion/srtp/v3@v3.0.10
+
+      - name: Test SRTP client/server handshake
+        working-directory: vk-turn-proxy
+        run: |
+          go test ./client/srtpwrap -count=1
 
       - name: Build Android arm64 client
         working-directory: vk-turn-proxy
