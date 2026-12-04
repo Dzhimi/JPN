@@ -109,7 +109,7 @@ class SettingsMenuActivity : Activity() {
             setPadding(0, dp(18), 0, dp(10))
         })
         val turnItems = sectionCard(cardColor, borderColor)
-        addSubItem(turnItems, "Ссылка VK Call", textColor, secondaryColor) {
+        addSubItem(turnItems, "Туннель", textColor, secondaryColor) {
             startActivity(Intent(this, TurnSettingsActivity::class.java))
         }
         addDivider(turnItems, borderColor)
