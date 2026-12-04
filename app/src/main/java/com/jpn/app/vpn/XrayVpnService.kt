@@ -349,6 +349,11 @@ class XrayVpnService : VpnService() {
         val listen = turnConfig.optString("listen", "127.0.0.1:9000").trim()
         val threads = turnConfig.optInt("threads", 40).coerceIn(1, 64)
         val streamsPerCredential = 10
+        val transportMode = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
+            .getString(com.jpn.app.TurnSettingsActivity.KEY_TRANSPORT_MODE,
+                com.jpn.app.TurnSettingsActivity.TRANSPORT_LEGACY)
+            ?: com.jpn.app.TurnSettingsActivity.TRANSPORT_LEGACY
+        val useSrtp = transportMode == com.jpn.app.TurnSettingsActivity.TRANSPORT_SRTP
         if (peer.isBlank() || vkLinks.isEmpty()) {
             throw IllegalStateException("Не заполнены адрес TURN-сервера и ссылка VK Calls")
         }
@@ -373,6 +378,10 @@ class XrayVpnService : VpnService() {
             "-udp",
             "--manual-captcha"
         )
+        if (useSrtp) {
+            command.add("-srtp")
+        }
+        TurnDiagnostics.record(this, "Выбран транспорт TURN: ${if (useSrtp) "SRTP" else "Legacy (DTLS)"}")
         if (vkCookieAuth) {
             command.addAll(listOf(
                 "-vk-links-json", JSONArray(vkLinks).toString(),
@@ -419,7 +428,8 @@ class XrayVpnService : VpnService() {
                         Log.i("JPN-TURN", line)
                         TurnDiagnostics.record(this@XrayVpnService, line)
                         when {
-                            line.contains("Established DTLS connection", ignoreCase = true) -> {
+                            (line.contains("Established DTLS connection", ignoreCase = true) ||
+                                line.contains("Established SRTP connection", ignoreCase = true)) -> {
                                 activeTurnConnections = (activeTurnConnections + 1).coerceAtMost(threads)
                                 val connectionCount = activeTurnConnections
                                 workerHandler.post {
@@ -430,7 +440,8 @@ class XrayVpnService : VpnService() {
                                     }
                                 }
                             }
-                            line.contains("Closed DTLS connection", ignoreCase = true) -> {
+                            (line.contains("Closed DTLS connection", ignoreCase = true) ||
+                                line.contains("Closed SRTP connection", ignoreCase = true)) -> {
                                 activeTurnConnections = (activeTurnConnections - 1).coerceAtLeast(0)
                                 val connectionCount = activeTurnConnections
                                 workerHandler.post {
