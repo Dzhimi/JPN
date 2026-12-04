@@ -63,6 +63,11 @@ jobs:
           go mod download github.com/pion/turn/v5
           python3 ../tools/turn-core-patch/patch_pion_close.py "$(go env GOMODCACHE)/github.com/pion/turn/v5@v5.0.3"
 
+      - name: Add pinned SRTP Go dependencies
+        working-directory: vk-turn-proxy
+        run: |
+          go get github.com/pion/rtp@v1.10.1 github.com/pion/srtp/v3@v3.0.10
+
       - name: Build and package TURN core (arm64)
         working-directory: vk-turn-proxy
         env:
