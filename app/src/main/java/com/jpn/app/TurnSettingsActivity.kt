@@ -8,6 +8,8 @@ import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Switch
@@ -19,6 +21,7 @@ class TurnSettingsActivity : Activity() {
     private lateinit var threadsInput: EditText
     private lateinit var vkAuthStatus: TextView
     private lateinit var vkAuthSwitch: Switch
+    private lateinit var transportModeGroup: RadioGroup
     private var diagnosticsTapCount = 0
     private var lastDiagnosticsTap = 0L
 
@@ -66,6 +69,31 @@ class TurnSettingsActivity : Activity() {
             }
         })
 
+        root.addView(TextView(this).apply {
+            text = "Транспорт TURN"
+            textSize = 14f
+            setPadding(0, dp(8), 0, dp(5))
+        })
+        transportModeGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            val selectedMode = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
+                ?: TRANSPORT_LEGACY
+            val legacy = RadioButton(this@TurnSettingsActivity).apply {
+                id = View.generateViewId()
+                text = "Legacy (DTLS)"
+                isChecked = selectedMode != TRANSPORT_SRTP
+            }
+            val srtp = RadioButton(this@TurnSettingsActivity).apply {
+                id = View.generateViewId()
+                text = "SRTP"
+                isChecked = selectedMode == TRANSPORT_SRTP
+            }
+            addView(legacy)
+            addView(srtp)
+        }
+        root.addView(transportModeGroup, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
         root.addView(TextView(this).apply {
             text = "Ссылка VK Call"
             textSize = 14f
@@ -171,6 +199,7 @@ class TurnSettingsActivity : Activity() {
         getSharedPreferences("jpn_settings", MODE_PRIVATE).edit()
             .putString(KEY_VK_LINK, links.joinToString("\n"))
             .putString(KEY_THREADS, threads.toString())
+            .putString(KEY_TRANSPORT_MODE, if (transportModeGroup.checkedRadioButtonId == transportModeGroup.getChildAt(1).id) TRANSPORT_SRTP else TRANSPORT_LEGACY)
             .apply()
         Toast.makeText(this, "Настройки TURN сохранены", Toast.LENGTH_LONG).show()
         setResult(RESULT_OK)
@@ -187,6 +216,9 @@ class TurnSettingsActivity : Activity() {
         const val KEY_VK_COOKIE_AUTH = "turn_vk_cookie_auth"
         const val KEY_LOCAL_PORT = "turn_local_port"
         const val KEY_THREADS = "turn_threads"
+        const val KEY_TRANSPORT_MODE = "turn_transport_mode"
+        const val TRANSPORT_LEGACY = "legacy"
+        const val TRANSPORT_SRTP = "srtp"
         const val KEY_TURN_DIAGNOSTICS_VISIBLE = "turn_diagnostics_visible"
     }
 }
