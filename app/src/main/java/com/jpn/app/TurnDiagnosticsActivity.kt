@@ -146,8 +146,12 @@ class TurnDiagnosticsActivity : Activity() {
         }
         val log = TurnDiagnostics.read(this)
         val lines = log.lineSequence().toList()
-        val established = lines.count { it.contains("Established DTLS connection", ignoreCase = true) }
-        val closed = lines.count { it.contains("Closed DTLS connection", ignoreCase = true) }
+        val establishedDtls = lines.count { it.contains("Established DTLS connection", ignoreCase = true) }
+        val closedDtls = lines.count { it.contains("Closed DTLS connection", ignoreCase = true) }
+        val establishedSrtp = lines.count { it.contains("Established SRTP connection", ignoreCase = true) }
+        val closedSrtp = lines.count { it.contains("Closed SRTP connection", ignoreCase = true) }
+        val established = establishedDtls + establishedSrtp
+        val closed = closedDtls + closedSrtp
         val failures = lines.count {
             val line = it.lowercase()
             line.contains("error") || line.contains("failed") || line.contains("ошиб")
