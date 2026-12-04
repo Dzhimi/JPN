@@ -1390,6 +1390,7 @@ def patch_srtp(client: Path) -> None:
     )
     new = (
         '\tvar transportConn net.Conn\n'
+        '\tvar err1 error\n'
         '\ttransportName := "DTLS"\n'
         '\tif useSRTP {\n'
         '\t\ttransportName = "SRTP"\n'
