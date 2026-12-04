@@ -160,11 +160,13 @@ class TurnDiagnosticsActivity : Activity() {
         val requested = Regex("(?i)запрошено потоков: (\\d+)").find(log)?.groupValues?.get(1) ?: "—"
         countersView.text = "Запрошено потоков: $requested\n" +
             "Создано пар worker: ${count("WORKER_PAIR_CREATED")}\n" +
-            "DTLS: успешно ${count("DTLS_HANDSHAKE_OK")}, ошибок ${count("DTLS_HANDSHAKE_FAILED")}\n" +
+            "Legacy / DTLS handshake: успешно ${count("DTLS_HANDSHAKE_OK")}, ошибок ${count("DTLS_HANDSHAKE_FAILED")}\n" +
+            "SRTP handshake: успешно ${count("SRTP_HANDSHAKE_OK")}, ошибок ${count("SRTP_HANDSHAKE_FAILED")}\n" +
             "Учётные данные: запросов ${count("CREDENTIALS_REQUEST")}, успешно ${count("CREDENTIALS_OK")}\n" +
             "TURN Allocate: успешно ${count("TURN_ALLOCATE_OK")}, запусков ${count("TURN_ALLOCATE_START")}\n" +
-            "DTLS установлено: $established, закрыто: $closed\n" +
-            "Активно по журналу: ${(established - closed).coerceAtLeast(0)}\n" +
+            "Legacy / DTLS: установлено $establishedDtls, закрыто $closedDtls\n" +
+            "SRTP: установлено $establishedSrtp, закрыто $closedSrtp\n" +
+            "Всего активно по журналу: ${(established - closed).coerceAtLeast(0)}\n" +
             "Строк с ошибками: $failures"
         logView.text = log.ifBlank { "Журнал пока пуст. Запусти подключение через TURN, затем обнови журнал." }
     }
