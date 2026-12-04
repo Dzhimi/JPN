@@ -1324,6 +1324,7 @@ def main() -> None:
     srtp_dir = client / "srtpwrap"
     srtp_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(templates / "srtp.go", srtp_dir / "srtp.go")
+    shutil.copy2(templates / "srtp_test.go", srtp_dir / "srtp_test.go")
 
     print("Applied JPN Android socket protection and Legacy/SRTP transport patches.")
 
