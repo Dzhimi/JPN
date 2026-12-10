@@ -497,7 +497,7 @@ class MainActivity : Activity() {
                 pendingSelectedOutbound = null
                 pendingSelectedName = null
                 if (isVpnRunning()) {
-                    XrayVpnService.stop(this@MainActivity)
+                    XrayVpnService.stop(this@MainActivity, recoverIncompleteTurn = false)
                     setStatus("Отключение VPN…")
                 } else {
                     if (selectedNodeIndex !in nodes.indices && nodes.isNotEmpty()) {
@@ -1479,7 +1479,7 @@ class MainActivity : Activity() {
             pingSuppressHaptics = true
             pingWaitingForVpnStop = true
             setStatus("Временно отключаю VPN для проверки серверов…")
-            XrayVpnService.stop(this)
+            XrayVpnService.stop(this, recoverIncompleteTurn = false)
             return
         }
 
@@ -1821,7 +1821,7 @@ class MainActivity : Activity() {
             pendingSelectedOutbound = JSONObject(outbound.toString())
             pendingSelectedName = name
             setStatus("Переключаюсь на сервер: $name…")
-            XrayVpnService.stop(this)
+            XrayVpnService.stop(this, recoverIncompleteTurn = false)
             return
         }
 
