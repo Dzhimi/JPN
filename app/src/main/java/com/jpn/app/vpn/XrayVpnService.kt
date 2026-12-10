@@ -514,7 +514,8 @@ class XrayVpnService : VpnService() {
         // UDP listener creation happens immediately in the Go core. A short
         // liveness check catches missing libraries, bind errors and bad binaries
         // before Xray starts sending WireGuard packets to the local port.
-        Thread.sleep(400)        if (!child.isAlive) {
+        Thread.sleep(400)
+        if (!child.isAlive) {
             val exitCode = runCatching { child.exitValue() }.getOrDefault(-1)
             turnProcess = null
             throw IllegalStateException("TURN-клиент не запустился (код: $exitCode)")
