@@ -1102,36 +1102,40 @@ def patch_graceful_shutdown(client: Path) -> None:
         "trace SIGTERM handling without exiting the process",
     )
 
-    source = replace_once(
-        source,
-        '\twg := sync.WaitGroup{}\n'
-        '\twg.Add(1)\n'
-        '\tcontext.AfterFunc(dtlsctx, func() {',
-        '\twg := sync.WaitGroup{}\n'
-        '\twg.Add(2)\n'
-        '\tcontext.AfterFunc(dtlsctx, func() {',
-        "wait for both DTLS packet workers",
-    )
+    # The heartbeat-enabled client already tracks all three DTLS goroutines.
+    # Keep the legacy two-worker patch only for upstream cores without heartbeat.
+    if "heartbeatEnabled" not in source:
+        source = replace_once(
+            source,
+            '\twg := sync.WaitGroup{}\n'
+            '\twg.Add(1)\n'
+            '\tcontext.AfterFunc(dtlsctx, func() {',
+            '\twg := sync.WaitGroup{}\n'
+            '\twg.Add(2)\n'
+            '\tcontext.AfterFunc(dtlsctx, func() {',
+            "wait for both DTLS packet workers",
+        )
 
-    source = replace_once(
-        source,
-        '\tgo func() {\n'
-        '\t\tdefer dtlscancel()\n'
-        '\t\tfor {\n'
-        '\t\t\tselect {\n'
-        '\t\t\tcase <-dtlsctx.Done():\n'
-        '\t\t\t\treturn\n'
-        '\t\t\tcase pkt := <-inboundChan:',
-        '\tgo func() {\n'
-        '\t\tdefer wg.Done()\n'
-        '\t\tdefer dtlscancel()\n'
-        '\t\tfor {\n'
-        '\t\t\tselect {\n'
-        '\t\t\tcase <-dtlsctx.Done():\n'
-        '\t\t\t\treturn\n'
-        '\t\t\tcase pkt := <-inboundChan:',
-        "track DTLS outbound packet worker",
-    )
+        source = replace_once(
+            source,
+            '\tgo func() {\n'
+            '\t\tdefer dtlscancel()\n'
+            '\t\tfor {\n'
+            '\t\t\tselect {\n'
+            '\t\t\tcase <-dtlsctx.Done():\n'
+            '\t\t\t\treturn\n'
+            '\t\t\tcase pkt := <-inboundChan:',
+            '\tgo func() {\n'
+            '\t\tdefer wg.Done()\n'
+            '\t\tdefer dtlscancel()\n'
+            '\t\tfor {\n'
+            '\t\t\tselect {\n'
+            '\t\t\tcase <-dtlsctx.Done():\n'
+            '\t\t\t\treturn\n'
+            '\t\t\tcase pkt := <-inboundChan:',
+            "track DTLS outbound packet worker",
+        )
+
 
     source = replace_once(
         source,
