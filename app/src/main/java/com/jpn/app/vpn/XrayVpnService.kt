@@ -35,6 +35,7 @@ class XrayVpnService : VpnService() {
         const val ACTION_STOP = "com.jpn.app.vpn.STOP"
         const val EXTRA_XRAY_JSON = "xray_json"
         const val EXTRA_TEST_MODE = "test_mode"
+        const val EXTRA_TURN_RECOVERY_ON_STOP = "turn_recovery_on_stop"
         const val ACTION_STATE_CHANGED = "com.jpn.app.vpn.STATE_CHANGED"
         const val EXTRA_TURN_CONNECTIONS = "turn_connections"
         const val EXTRA_TURN_CONNECTION_LIMIT = "turn_connection_limit"
@@ -94,10 +95,11 @@ class XrayVpnService : VpnService() {
             }
         }
 
-        fun stop(context: Context, testMode: Boolean = false) {
+        fun stop(context: Context, testMode: Boolean = false, recoverIncompleteTurn: Boolean = true) {
             context.startService(Intent(context, XrayVpnService::class.java).apply {
                 action = ACTION_STOP
                 putExtra(EXTRA_TEST_MODE, testMode)
+                putExtra(EXTRA_TURN_RECOVERY_ON_STOP, recoverIncompleteTurn)
             })
         }
     }
@@ -152,9 +154,10 @@ class XrayVpnService : VpnService() {
             }
             ACTION_STOP -> {
                 val requestedTestMode = intent.getBooleanExtra(EXTRA_TEST_MODE, false)
+                val recoverIncompleteTurn = intent.getBooleanExtra(EXTRA_TURN_RECOVERY_ON_STOP, true)
                 workerHandler.post {
                     testMode = requestedTestMode || testMode
-                    stopWithTurnRecovery()
+                    if (recoverIncompleteTurn) stopWithTurnRecovery() else stopCoreAndTunnel()
                     publishState(
                         "disconnected",
                         if (testMode) "Тестовое подключение отключено" else "VPN отключён",
