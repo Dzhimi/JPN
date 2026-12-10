@@ -3,7 +3,7 @@ name: Build JPN TURN core (arm64)
 on:
   push:
     branches:
-      - Turn-fix
+      - Turn-dev
     paths:
       - '.github/workflows/build-turn-core.yml'
       - 'tools/turn-core-patch/**'
@@ -22,8 +22,8 @@ jobs:
       - name: Check out pinned vk-turn-proxy core
         uses: actions/checkout@v6
         with:
-          repository: cacggghp/vk-turn-proxy
-          ref: e8a96967dc66f3dbd631596ea6a8b9fe03f9be69
+          repository: Dzhimi/vk-turn-proxy
+          ref: heartbeat-dev
           path: vk-turn-proxy
 
       - name: Set up Go
