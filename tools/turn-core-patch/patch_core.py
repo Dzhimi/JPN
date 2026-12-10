@@ -1362,6 +1362,7 @@ def patch_srtp(client: Path) -> None:
         '\tflag.Parse()\n',
         '\tflag.Parse()\n'
         '\tuseSRTP = *srtpFlag\n'
+        '\theartbeatEnabled = !useSRTP\n'
         '\tif useSRTP {\n'
         '\t\tlog.Printf("[JPN_SRTP] SRTP transport selected; server must run in -srtp mode")\n'
         '\t}\n',
@@ -1419,6 +1420,7 @@ def patch_srtp(client: Path) -> None:
         '\tlog.Printf("[STREAM %d] Established %s connection!", streamID, transportName)\n'
     )
     block = replace_once(block, old, new, "replace DTLS-only worker with Legacy/SRTP transport")
+    block = block.replace("dtlsConn.SetWriteDeadline", "transportConn.SetWriteDeadline")
     block = block.replace("dtlsConn.SetDeadline", "transportConn.SetDeadline")
     block = block.replace("dtlsConn.Write", "transportConn.Write")
     block = block.replace("dtlsConn.Read", "transportConn.Read")
