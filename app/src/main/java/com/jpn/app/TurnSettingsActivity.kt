@@ -77,17 +77,16 @@ class TurnSettingsActivity : Activity() {
         })
         transportModeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            val selectedMode = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
-                ?: TRANSPORT_LEGACY
             val legacy = RadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
                 text = "Legacy (DTLS)"
-                isChecked = selectedMode != TRANSPORT_SRTP
+                isChecked = true
             }
             val srtp = RadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
-                text = "SRTP"
-                isChecked = selectedMode == TRANSPORT_SRTP
+                text = "SRTP (временно отключён)"
+                isEnabled = false
+                isChecked = false
             }
             addView(legacy)
             addView(srtp)
@@ -96,7 +95,7 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         root.addView(TextView(this).apply {
-            text = "Выбранный транспорт будет использоваться при следующем запуске TURN"
+            text = "Для проверки PING/PONG используется Legacy (DTLS). SRTP временно отключён."
             textSize = 12f
             setPadding(0, dp(2), 0, dp(6))
         })
@@ -205,7 +204,7 @@ class TurnSettingsActivity : Activity() {
         getSharedPreferences("jpn_settings", MODE_PRIVATE).edit()
             .putString(KEY_VK_LINK, links.joinToString("\n"))
             .putString(KEY_THREADS, threads.toString())
-            .putString(KEY_TRANSPORT_MODE, if (transportModeGroup.checkedRadioButtonId == transportModeGroup.getChildAt(1).id) TRANSPORT_SRTP else TRANSPORT_LEGACY)
+            .putString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
             .apply()
         Toast.makeText(this, "Настройки TURN сохранены. Транспорт применится при следующем запуске TURN.", Toast.LENGTH_LONG).show()
         setResult(RESULT_OK)
