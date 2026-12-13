@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import com.jpn.app.VKCookieStore
 import android.content.Intent
 import android.net.VpnService
 import android.service.quicksettings.TileService
@@ -34,6 +35,7 @@ class XrayVpnService : VpnService() {
         const val ACTION_STOP = "com.jpn.app.vpn.STOP"
         const val EXTRA_XRAY_JSON = "xray_json"
         const val EXTRA_TEST_MODE = "test_mode"
+        const val EXTRA_TURN_RECOVERY_ON_STOP = "turn_recovery_on_stop"
         const val ACTION_STATE_CHANGED = "com.jpn.app.vpn.STATE_CHANGED"
         const val EXTRA_TURN_CONNECTIONS = "turn_connections"
         const val EXTRA_TURN_CONNECTION_LIMIT = "turn_connection_limit"
@@ -93,10 +95,11 @@ class XrayVpnService : VpnService() {
             }
         }
 
-        fun stop(context: Context, testMode: Boolean = false) {
+        fun stop(context: Context, testMode: Boolean = false, recoverIncompleteTurn: Boolean = true) {
             context.startService(Intent(context, XrayVpnService::class.java).apply {
                 action = ACTION_STOP
                 putExtra(EXTRA_TEST_MODE, testMode)
+                putExtra(EXTRA_TURN_RECOVERY_ON_STOP, recoverIncompleteTurn)
             })
         }
     }
@@ -108,6 +111,10 @@ class XrayVpnService : VpnService() {
     private var vpnInterface: android.os.ParcelFileDescriptor? = null
     private var turnSocketProtector: TurnSocketProtector? = null
     @Volatile private var turnProcess: java.lang.Process? = null
+    @Volatile private var activeTurnConnections: Int = 0
+    @Volatile private var activeTurnLimit: Int = 0
+    private var turnConfigForRecovery: JSONObject? = null
+    private var turnSocketNameForRecovery: String? = null
     private var coreStarted = false
     private var testMode = false
 
@@ -115,7 +122,6 @@ class XrayVpnService : VpnService() {
         // gomobile exposes Go's int as Java/Kotlin Long.
         override fun protectFd(fd: Long): Boolean = protect(fd.toInt())
     }
-
     override fun onCreate() {
         super.onCreate()
         workerHandler = lifecycleHandler()
@@ -148,9 +154,10 @@ class XrayVpnService : VpnService() {
             }
             ACTION_STOP -> {
                 val requestedTestMode = intent.getBooleanExtra(EXTRA_TEST_MODE, false)
+                val recoverIncompleteTurn = intent.getBooleanExtra(EXTRA_TURN_RECOVERY_ON_STOP, true)
                 workerHandler.post {
                     testMode = requestedTestMode || testMode
-                    stopCoreAndTunnel()
+                    if (recoverIncompleteTurn) stopWithTurnRecovery() else stopCoreAndTunnel()
                     publishState(
                         "disconnected",
                         if (testMode) "Тестовое подключение отключено" else "VPN отключён",
@@ -201,7 +208,6 @@ class XrayVpnService : VpnService() {
 
     private fun startCoreAndTunnel(sourceConfig: String) {
         stopCoreAndTunnel()
-
         val config = JSONObject(sourceConfig)
         val tunMtu = config.optInt("jpnTunMtu", 1500).coerceIn(1280, 9000)
         val sniffingEnabled = config.optBoolean("jpnSniffingEnabled", true)
@@ -256,7 +262,11 @@ class XrayVpnService : VpnService() {
         vpnInterface = builder.establish()
             ?: throw IllegalStateException("Android did not establish the VPN interface")
         if (turnConfig != null && !testMode) {
+            turnConfigForRecovery = JSONObject(turnConfig.toString())
             TurnDiagnostics.record(this, "Android VPN/TUN-интерфейс успешно создан")
+        } else {
+            turnConfigForRecovery = null
+            turnSocketNameForRecovery = null
         }
 
         // Start the per-socket bypass bridge only after Android has established
@@ -268,6 +278,7 @@ class XrayVpnService : VpnService() {
             turnSocketProtector = protector
             TurnDiagnostics.record(this, "Создание локального сокета защиты TURN")
             protector.start()
+            turnSocketNameForRecovery = protector.socketName
             TurnDiagnostics.record(this, "Защита TURN-сокетов запущена")
             startTurnClient(turnConfig, protector.socketName)
         }
@@ -325,8 +336,7 @@ class XrayVpnService : VpnService() {
             turnConfig != null -> {
                 val threads = turnConfig.optInt("threads", 10).coerceIn(1, 64)
                 val captchaCount = (threads + 9) / 10
-                "Нужно будет подтвердить $captchaCount CAPTCHA"
-            }
+                "Нужно будет подтвердить $captchaCount CAPTCHA"            }
             else -> "VPN подключён"
         }
         publishState(if (turnConfig != null && !testMode) "connecting" else "connected", statusMessage, testMode)
@@ -335,12 +345,32 @@ class XrayVpnService : VpnService() {
     private fun startTurnClient(turnConfig: JSONObject, socketProtectionName: String) {
         TurnDiagnostics.record(this, "Подготовка TURN-клиента")
         val peer = turnConfig.optString("peer").trim()
-        val vkLink = turnConfig.optString("vkLink").trim()
+        val fallbackVkLink = turnConfig.optString("vkLink").trim()
+        val linksArray = turnConfig.optJSONArray("vkLinks")
+        val vkLinks = if (linksArray != null) {
+            (0 until linksArray.length()).map { linksArray.optString(it).trim() }
+                .filter { it.isNotBlank() }.distinct()
+        } else {
+            listOf(fallbackVkLink).filter { it.isNotBlank() }
+        }
+        val vkLink = vkLinks.firstOrNull().orEmpty()
+        val vkCookieAuth = turnConfig.optBoolean("vkCookieAuth", false)
         val listen = turnConfig.optString("listen", "127.0.0.1:9000").trim()
         val threads = turnConfig.optInt("threads", 40).coerceIn(1, 64)
         val streamsPerCredential = 10
-        if (peer.isBlank() || vkLink.isBlank()) {
+        // SRTP and Legacy DTLS are selected in TURN settings and persisted between runs.
+        // PING/PONG is only used by the Legacy transport.
+        val selectedTransport = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
+            .getString(
+                com.jpn.app.TurnSettingsActivity.KEY_TRANSPORT_MODE,
+                com.jpn.app.TurnSettingsActivity.TRANSPORT_LEGACY
+            )
+        val useSrtp = selectedTransport == com.jpn.app.TurnSettingsActivity.TRANSPORT_SRTP
+        if (peer.isBlank() || vkLinks.isEmpty()) {
             throw IllegalStateException("Не заполнены адрес TURN-сервера и ссылка VK Calls")
+        }
+        if (vkCookieAuth && !VKCookieStore.hasSavedCookie(this)) {
+            throw IllegalStateException("Сначала войди в аккаунт VK в настройках TURN")
         }
 
         // Android extracts jniLibs into nativeLibraryDir with executable
@@ -350,7 +380,7 @@ class XrayVpnService : VpnService() {
             throw IllegalStateException("TURN-ядро не найдено в APK или не имеет права на запуск")
         }
 
-        val command = listOf(
+        val command = mutableListOf(
             executable.absolutePath,
             "-peer", peer,
             "-vk-link", vkLink,
@@ -360,12 +390,24 @@ class XrayVpnService : VpnService() {
             "-udp",
             "--manual-captcha"
         )
+        if (useSrtp) {
+            command.add("-srtp")
+        }
+        TurnDiagnostics.record(this, "Выбран транспорт TURN: ${if (useSrtp) "SRTP" else "Legacy (DTLS)"}")
+        if (vkCookieAuth) {
+            command.addAll(listOf(
+                "-vk-links-json", JSONArray(vkLinks).toString(),
+                "-vk-cookie-stdin"
+            ))
+        }
         val builder = ProcessBuilder(command).redirectErrorStream(true)
         builder.directory(filesDir)
         builder.environment()["JPN_TURN_PROTECT_SOCKET"] = "@$socketProtectionName"
         builder.environment()["VK_PROFILE_PATH"] =
             File(filesDir, "vk_profile.json").absolutePath
 
+        activeTurnConnections = 0
+        activeTurnLimit = threads
         getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).edit()
             .putInt("turn_connections", 0)
             .putInt("turn_connection_limit", threads)
@@ -373,19 +415,35 @@ class XrayVpnService : VpnService() {
         TurnDiagnostics.record(this, "Параметры запуска: запрошено потоков: $threads; потоков на credential cache: $streamsPerCredential")
         TurnDiagnostics.record(this, "Запуск Go TURN-процесса")
         val child = builder.start()
+        if (vkCookieAuth) {
+            val cookieHeader = VKCookieStore.load(this)
+                ?: run {
+                    child.destroyForcibly()
+                    throw IllegalStateException("Не удалось прочитать сохранённую сессию VK")
+                }
+            try {
+                child.outputStream.use { stream ->
+                    stream.write(cookieHeader.toByteArray(Charsets.UTF_8))
+                    stream.flush()
+                }
+            } catch (error: Exception) {
+                child.destroyForcibly()
+                throw IllegalStateException("Не удалось передать сессию VK в TURN-ядро", error)
+            }
+        }
         turnProcess = child
         TurnDiagnostics.setProcessState(this, true, null)
 
         Thread({
-            var activeTurnConnections = 0
             runCatching {
                 child.inputStream.bufferedReader().useLines { output ->
                     output.forEach { line ->
                         Log.i("JPN-TURN", line)
                         TurnDiagnostics.record(this@XrayVpnService, line)
                         when {
-                            line.contains("Established DTLS connection", ignoreCase = true) -> {
-                                activeTurnConnections = (activeTurnConnections + 1).coerceAtMost(threads)
+                            (line.contains("Established DTLS connection", ignoreCase = true) ||
+                                line.contains("Established SRTP connection", ignoreCase = true)) -> {
+                                if (turnProcess === child) activeTurnConnections = (activeTurnConnections + 1).coerceAtMost(threads)
                                 val connectionCount = activeTurnConnections
                                 workerHandler.post {
                                     if (turnProcess === child && coreStarted) {
@@ -395,8 +453,9 @@ class XrayVpnService : VpnService() {
                                     }
                                 }
                             }
-                            line.contains("Closed DTLS connection", ignoreCase = true) -> {
-                                activeTurnConnections = (activeTurnConnections - 1).coerceAtLeast(0)
+                            (line.contains("Closed DTLS connection", ignoreCase = true) ||
+                                line.contains("Closed SRTP connection", ignoreCase = true)) -> {
+                                if (turnProcess === child) activeTurnConnections = (activeTurnConnections - 1).coerceAtLeast(0)
                                 val connectionCount = activeTurnConnections
                                 workerHandler.post {
                                     if (turnProcess === child && coreStarted) {
@@ -471,8 +530,70 @@ class XrayVpnService : VpnService() {
         TurnDiagnostics.record(this, "TURN-процесс запущен; локальный listener: $listen")
     }
 
+    private fun stopTurnProcess() {
+        val child = turnProcess
+        turnProcess = null
+        if (child != null) {
+            TurnDiagnostics.record(this, "Запрос штатного отключения всех TURN-потоков")
+            runCatching { child.destroy() }
+            val exited = child.waitFor(8, TimeUnit.SECONDS)
+            if (!exited) {
+                TurnDiagnostics.record(this, "TURN-потоки не завершились за 8 секунд; принудительная остановка процесса")
+                child.destroyForcibly()
+                child.waitFor()
+            }
+            val exitCode = child.exitValue()
+            TurnDiagnostics.record(this, "TURN-процесс и его потоки остановлены (код: $exitCode)")
+            TurnDiagnostics.setProcessState(this, false, exitCode)
+        }
+        activeTurnConnections = 0
+        activeTurnLimit = 0
+    }
+
+    private fun stopWithTurnRecovery() {
+        val prefs = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
+        val expected = activeTurnLimit.takeIf { it > 0 }
+            ?: prefs.getInt("turn_connection_limit", 0)
+        val connected = activeTurnConnections
+        val config = turnConfigForRecovery?.let { JSONObject(it.toString()) }
+        val socketName = turnSocketNameForRecovery
+        val canRecover = !testMode && turnProcess != null && expected > 0 &&
+            connected < expected && config != null && !socketName.isNullOrBlank()
+
+        if (canRecover) {
+            TurnDiagnostics.record(this, "Перед отключением TURN обнаружено неполное соединение: $connected/$expected. Запускается восстановление на 60 секунд")
+            stopTurnProcess()
+            var recovered = false
+            try {
+                startTurnClient(config!!, socketName!!)
+                val deadline = System.currentTimeMillis() + 60_000L
+                while (System.currentTimeMillis() < deadline) {
+                    if (activeTurnConnections >= expected) {
+                        recovered = true
+                        break
+                    }
+                    if (turnProcess?.isAlive != true) break
+                    Thread.sleep(500L)
+                }
+            } catch (error: Exception) {
+                TurnDiagnostics.record(this, "Не удалось перезапустить TURN для восстановления: ${error.javaClass.simpleName}: ${error.message ?: "ошибка без описания"}")
+            }
+            if (recovered) {
+                TurnDiagnostics.record(this, "Все TURN-потоки восстановлены ($expected/$expected). Выполняется штатное отключение")
+            } else {
+                TurnDiagnostics.record(this, "За 60 секунд восстановить все TURN-потоки не удалось (${activeTurnConnections}/$expected). Выполняется отключение")
+            }
+        } else if (turnProcess != null && expected > 0) {
+            TurnDiagnostics.record(this, "Проверка перед отключением TURN: $connected/$expected потоков; восстановление не требуется")
+        }
+        stopCoreAndTunnel()
+    }
+
     private fun stopCoreAndTunnel() {
         clearCaptchaNotification()
+        stopTurnProcess()
+
+        // Xray is stopped only after TURN has had time to release its allocations.
         if (coreStarted) {
             runCatching {
                 LibXray.invoke(
@@ -485,31 +606,14 @@ class XrayVpnService : VpnService() {
             coreStarted = false
         }
 
-        val child = turnProcess
-        turnProcess = null
-        if (child != null) {
-            TurnDiagnostics.record(this, "Остановка TURN-процесса")
-            runCatching { child.destroy() }
-            var exited = child.waitFor(1, TimeUnit.SECONDS)
-            if (!exited) {
-                TurnDiagnostics.record(this, "TURN-процесс не завершился штатно; принудительная остановка")
-                child.destroyForcibly()
-                // Do not release the listener/protection socket or allow a new
-                // TURN instance to start until the old process is truly gone.
-                child.waitFor()
-                exited = true
-            }
-            val exitCode = child.exitValue()
-            TurnDiagnostics.record(this, "TURN-процесс полностью остановлен (код: $exitCode)")
-            TurnDiagnostics.setProcessState(this, false, exitCode)
-        }
-
         getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).edit()
             .putInt("turn_connections", 0)
             .putInt("turn_connection_limit", 0)
             .apply()
         runCatching { turnSocketProtector?.close() }
         turnSocketProtector = null
+        turnConfigForRecovery = null
+        turnSocketNameForRecovery = null
         runCatching { vpnInterface?.close() }
         vpnInterface = null
     }
@@ -588,8 +692,7 @@ class XrayVpnService : VpnService() {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Уведомления о необходимости подтвердить CAPTCHA VK"
-                enableVibration(true)
-            }
+                enableVibration(true)            }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 

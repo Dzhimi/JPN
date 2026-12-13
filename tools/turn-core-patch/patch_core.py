@@ -986,6 +986,324 @@ def patch_vk_captcha(client: Path) -> None:
     path.write_text(source, encoding="utf-8")
 
 
+
+def patch_vk_cookie_auth(client: Path) -> None:
+    path = client / "main.go"
+    source = path.read_text(encoding="utf-8")
+
+    source = replace_once(
+        source,
+        '\tvklink := flag.String("vk-link", "", "VK calls invite link \\"https://vk.com/call/join/...\\"")\n',
+        '\tvklink := flag.String("vk-link", "", "VK calls invite link \\"https://vk.com/call/join/...\\"")\n'
+        '\tvkLinksJSON := flag.String("vk-links-json", "", "JSON array of VK Call links for account-auth relay discovery")\n'
+        '\tvkCookieStdin := flag.Bool("vk-cookie-stdin", false, "read the VK account cookie header from stdin")\n',
+        "add VK account-auth command-line options",
+    )
+
+    source = replace_once(
+        source,
+        '\tflag.Parse()\n'
+        '\tif *streamsPerCredential < 1 {\n'
+        '\t\tlog.Panicf("streams-per-cred must be at least 1")\n'
+        '\t}\n'
+        '\tstreamsPerCache = *streamsPerCredential\n'
+        '\tif *peerAddr == "" {',
+        '\tflag.Parse()\n'
+        '\tif *streamsPerCredential < 1 {\n'
+        '\t\tlog.Panicf("streams-per-cred must be at least 1")\n'
+        '\t}\n'
+        '\tstreamsPerCache = *streamsPerCredential\n'
+        '\tif *vkCookieStdin {\n'
+        '\t\tvar links []string\n'
+        '\t\tif *vkLinksJSON != "" {\n'
+        '\t\t\tif err := json.Unmarshal([]byte(*vkLinksJSON), &links); err != nil {\n'
+        '\t\t\t\tlog.Fatalf("Invalid VK Call link list: %v", err)\n'
+        '\t\t\t}\n'
+        '\t\t} else if *vklink != "" {\n'
+        '\t\t\tlinks = []string{*vklink}\n'
+        '\t\t}\n'
+        '\t\tcookieBytes, err := io.ReadAll(os.Stdin)\n'
+        '\t\tif err != nil { log.Fatalf("Could not read VK account session: %v", err) }\n'
+        '\t\tif err := configureVKCookieAuth(string(cookieBytes), links); err != nil {\n'
+        '\t\t\tlog.Fatalf("VK account authentication setup failed: %v", err)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_AUTH] VK account authentication enabled; call links=%d", len(links))\n'
+        '\t}\n'
+        '\tif *peerAddr == "" {',
+        "read VK account cookie from stdin before starting TURN workers",
+    )
+
+    source = replace_once(
+        source,
+        '\tif idx := strings.IndexAny(link, "/?#"); idx != -1 {\n'
+        '\t\tlink = link[:idx]\n'
+        '\t}\n',
+        '\tif idx := strings.IndexAny(link, "/?#"); idx != -1 {\n'
+        '\t\tlink = link[:idx]\n'
+        '\t}\n'
+        '\tif vkCookieAuthEnabled() {\n'
+        '\t\trequiredSlots := ((*n - 1) / streamsPerCache) + 1\n'
+        '\t\tif err := preflightVKCookieAuth(ctx, requiredSlots); err != nil {\n'
+        '\t\t\tlog.Fatalf("VK account relay preflight failed: %v", err)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_AUTH] Relay preflight passed: %d distinct relay slot(s)", requiredSlots)\n'
+        '\t}\n',
+        "preflight distinct relay capacity before starting worker sockets",
+    )
+
+    source = replace_once(
+        source,
+        'func getVkCredsCached(ctx context.Context, link string, streamID int, dialer *net.Dialer) (string, string, string, error) {',
+        'func getVkCredsCached(ctx context.Context, link string, streamID int, dialer *net.Dialer) (string, string, string, error) {\n'
+        '\tif vkCookieAuthEnabled() {\n'
+        '\t\treturn getVkCookieCredsCached(ctx, streamID)\n'
+        '\t}',
+        "route authenticated sessions through VK account credential pool",
+    )
+
+    path.write_text(source, encoding="utf-8")
+
+
+
+
+def patch_graceful_shutdown(client: Path) -> None:
+    path = client / "main.go"
+    source = path.read_text(encoding="utf-8")
+
+    source = replace_once(
+        source,
+        '\tgo func() {\n'
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Terminating...\\n")\n'
+        '\t\tcancel()\n'
+        '\t\tselect {\n'
+        '\t\tcase <-signalChan:\n'
+        '\t\tcase <-time.After(5 * time.Second):\n'
+        '\t\t}\n'
+        '\t\tlog.Fatalf("Exit...\\n")\n'
+        '\t}()\n',
+        '\tgo func() {\n'
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
+        '\t\tcancel()\n'
+        '\t}()\n',
+        "allow TURN workers to finish graceful shutdown",
+    )
+
+    source = replace_once(
+        source,
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
+        '\t\tcancel()\n',
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("[JPN_SHUTDOWN] SIGTERM received")\n'
+        '\t\tcancel()\n'
+        '\t\tlog.Printf("[JPN_SHUTDOWN] root context cancelled")\n',
+        "trace SIGTERM handling without exiting the process",
+    )
+
+
+
+
+    # The heartbeat client already waits for its three DTLS workers.
+    # Apply the legacy worker-count patch only to the pre-heartbeat layout.
+    if "pongCh := make(chan uint32, 1)" not in source:
+        source = replace_once(
+            source,
+            '\twg := sync.WaitGroup{}\n'
+            '\twg.Add(1)\n'
+            '\tcontext.AfterFunc(dtlsctx, func() {',
+            '\twg := sync.WaitGroup{}\n'
+            '\twg.Add(2)\n'
+            '\tcontext.AfterFunc(dtlsctx, func() {',
+            "wait for both DTLS packet workers",
+        )
+
+        source = replace_once(
+            source,
+            '\tgo func() {\n'
+            '\t\tdefer dtlscancel()\n'
+            '\t\tfor {\n'
+            '\t\t\tselect {\n'
+            '\t\t\tcase <-dtlsctx.Done():\n'
+            '\t\t\t\treturn\n'
+            '\t\t\tcase pkt := <-inboundChan:',
+            '\tgo func() {\n'
+            '\t\tdefer wg.Done()\n'
+            '\t\tdefer dtlscancel()\n'
+            '\t\tfor {\n'
+            '\t\t\tselect {\n'
+            '\t\t\tcase <-dtlsctx.Done():\n'
+            '\t\t\t\treturn\n'
+            '\t\t\tcase pkt := <-inboundChan:',
+            "track DTLS outbound packet worker",
+        )
+
+    else:
+        pass  # heartbeat implementation already tracks all DTLS workers
+
+    source = replace_once(
+        source,
+        '\twg := sync.WaitGroup{}\n'
+        '\twg.Add(1)\n'
+        '\tturnctx, turncancel := context.WithCancel(ctx)\n'
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t\t// Do not set conn2 deadline (conn2 can sometimes be listenConn if direct mode is used)\n'
+        '\t})',
+        '\twg := sync.WaitGroup{}\n'
+        '\twg.Add(2)\n'
+        '\tturnctx, turncancel := context.WithCancel(ctx)\n'
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tif err := conn2.Close(); err != nil {\n'
+        '\t\t\tlog.Printf("[STREAM %d] failed to close local TURN pipe: %s", streamID, err)\n'
+        '\t\t}\n'
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t})',
+        "close both sides of TURN pipe on cancellation",
+    )
+
+    source = replace_once(
+        source,
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tif err := conn2.Close(); err != nil {',
+        '\tcontext.AfterFunc(turnctx, func() {\n'
+        '\t\tlog.Printf("[STREAM %d] shutdown: closing local TURN pipe", streamID)\n'
+        '\t\tif err := conn2.Close(); err != nil {',
+        "trace local TURN pipe shutdown",
+    )
+
+    source = replace_once(
+        source,
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t})',
+        '\t\tif err := relayConn.SetDeadline(time.Now()); err != nil {\n'
+        '\t\t\tlog.Printf("Failed to set relay deadline: %s", err)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[STREAM %d] shutdown: relay deadline applied", streamID)\n'
+        '\t})',
+        "trace relay deadline during shutdown",
+    )
+
+    source = replace_once(
+        source,
+        '\tgo func() {\n'
+        '\t\tdefer turncancel()\n'
+        '\t\tbuf := make([]byte, 1600)\n'
+        '\t\tfor {\n'
+        '\t\t\tif turnctx.Err() != nil {',
+        '\tgo func() {\n'
+        '\t\tdefer wg.Done()\n'
+        '\t\tdefer turncancel()\n'
+        '\t\tbuf := make([]byte, 1600)\n'
+        '\t\tfor {\n'
+        '\t\t\tif turnctx.Err() != nil {',
+        "wait for local-to-relay TURN worker",
+    )
+
+    source = replace_once(
+        source,
+        '\t\t\t\t} else {\n'
+        '\t\t\t\t\tlog.Printf("[STREAM %d] %s", streamID, err)\n'
+        '\t\t\t\t\ttime.Sleep(2 * time.Second)\n'
+        '\t\t\t\t}\n',
+        '\t\t\t\t} else {\n'
+        '\t\t\t\t\tlog.Printf("[STREAM %d] %s", streamID, err)\n'
+        '\t\t\t\t\tselect {\n'
+        '\t\t\t\t\tcase <-ctx.Done():\n'
+        '\t\t\t\t\t\treturn\n'
+        '\t\t\t\t\tcase <-time.After(2 * time.Second):\n'
+        '\t\t\t\t\t}\n'
+        '\t\t\t\t}\n',
+        "make TURN worker retry delay cancellable",
+    )
+
+    source = replace_once(
+        source,
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t}\n'
+        '\t}()',
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t} else {\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation released", streamID)\n'
+        '\t\t}\n'
+        '\t}()',
+        "log TURN allocation release",
+    )
+
+    source = replace_once(
+        source,
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t} else {\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation released", streamID)\n'
+        '\t\t}\n'
+        '\t}()',
+        '\tdefer func() {\n'
+        '\t\tconnectedStreams.Add(-1)\n'
+        '\t\tlog.Printf("[STREAM %d] shutdown: sending TURN allocation release", streamID)\n'
+        '\t\tif err1 := relayConn.Close(); err1 != nil {\n'
+        '\t\t\terr = fmt.Errorf("failed to close TURN allocated connection: %s", err1)\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation release failed: %v", streamID, err1)\n'
+        '\t\t} else {\n'
+        '\t\t\tlog.Printf("[STREAM %d] TURN allocation released", streamID)\n'
+        '\t\t}\n'
+        '\t}()',
+        "trace TURN allocation release result",
+    )
+
+    source = replace_once(
+        source,
+        '\twg.Wait()\n'
+        '\tif err := relayConn.SetDeadline(time.Time{}); err != nil {',
+        '\tlog.Printf("[STREAM %d] shutdown: waiting for TURN pipe workers", streamID)\n'
+        '\twg.Wait()\n'
+        '\tlog.Printf("[STREAM %d] shutdown: TURN pipe workers stopped", streamID)\n'
+        '\tif err := relayConn.SetDeadline(time.Time{}); err != nil {',
+        "trace TURN worker wait completion",
+    )
+
+    source = replace_once(
+        source,
+        '\twg1.Wait()\n}\n\n// sessionPool manages',
+        '\tlog.Printf("[JPN_SHUTDOWN] waiting for all stream loops")\n'
+        '\twg1.Wait()\n'
+        '\tlog.Printf("[JPN_SHUTDOWN] all stream loops stopped; main returning")\n'
+        '}\n\n// sessionPool manages',
+        "trace completion of all TURN stream loops",
+    )
+
+    source = replace_once(
+        source,
+        'func main() {\n'
+        '\t// Route all Go DNS lookups through the protected resolver.\n'
+        '\tnet.DefaultResolver = getCustomNetDialer().Resolver',
+        'func main() {\n'
+        '\t// Android Process.destroy() closes child stdout/stderr pipes.\n'
+        '\t// Ignore SIGPIPE so SIGTERM cleanup can continue after that close.\n'
+        '\tsignal.Ignore(syscall.SIGPIPE)\n'
+        '\t// Route all Go DNS lookups through the protected resolver.\n'
+        '\tnet.DefaultResolver = getCustomNetDialer().Resolver',
+        "ignore SIGPIPE during Android graceful shutdown",
+    )
+
+    path.write_text(source, encoding="utf-8")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: patch_core.py /path/to/vk-turn-proxy/client")
@@ -1004,12 +1322,121 @@ def main() -> None:
     patch_captcha_diagnostics(client)
     patch_vk_captcha(client)
     patch_quota_recovery(client)
+    patch_vk_cookie_auth(client)
+    patch_graceful_shutdown(client)
+    patch_srtp(client)
 
     templates = Path(__file__).resolve().parent
-    for name in ("turn_socket_protect_android.go", "turn_socket_protect_other.go"):
+    for name in ("turn_socket_protect_android.go", "turn_socket_protect_other.go", "vk_cookie_auth.go"):
         shutil.copy2(templates / name, client / name)
 
-    print("Applied JPN per-socket VPN protection patch to vk-turn-proxy client.")
+    srtp_dir = client / "srtpwrap"
+    srtp_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(templates / "srtp.go", srtp_dir / "srtp.go")
+    shutil.copy2(templates / "srtp_test.go", srtp_dir / "srtp_test.go")
+
+    print("Applied JPN Android socket protection and Legacy/SRTP transport patches.")
+
+
+def patch_srtp(client: Path) -> None:
+    path = client / "main.go"
+    source = path.read_text(encoding="utf-8")
+
+    source = replace_once(
+        source,
+        '\t"github.com/pion/logging"\n',
+        '\t"github.com/pion/logging"\n'
+        '\t"github.com/cacggghp/vk-turn-proxy/client/srtpwrap"\n',
+        "import JPN SRTP transport",
+    )
+
+    source = replace_once(
+        source,
+        '\tisDebug              bool\n',
+        '\tisDebug              bool\n'
+        '\tuseSRTP              bool\n',
+        "add SRTP transport state",
+    )
+
+    source = replace_once(
+        source,
+        '\tmanualCaptchaFlag := flag.Bool("manual-captcha", false, "skip auto captcha solving, use manual mode immediately")\n',
+        '\tmanualCaptchaFlag := flag.Bool("manual-captcha", false, "skip auto captcha solving, use manual mode immediately")\n'
+        '\tsrtpFlag := flag.Bool("srtp", false, "use DTLS-SRTP transport; requires an SRTP-enabled server")\n',
+        "add SRTP CLI flag",
+    )
+
+    source = replace_once(
+        source,
+        '\tflag.Parse()\n',
+        '\tflag.Parse()\n'
+        '\tuseSRTP = *srtpFlag\n'
+        '\tif useSRTP {\n'
+        '\t\tlog.Printf("[JPN_SRTP] SRTP transport selected; server must run in -srtp mode")\n'
+        '\t}\n',
+        "apply SRTP CLI flag",
+    )
+
+    start = source.index("func oneDtlsConnection(")
+    end = source.index("\ntype connectedUDPConn", start)
+    block = source[start:end]
+
+    old = (
+        '\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_START stream=%d", streamID)\n'
+        '\tdtlsConn, err1 := dtlsFunc(dtlsctx, conn1, peer)\n'
+        '\tif err1 != nil {\n'
+        '\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_FAILED stream=%d error=%v", streamID, err1)\n'
+        '\t\treturn fmt.Errorf("failed to connect DTLS: %s", err1)\n'
+        '\t}\n'
+        '\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_OK stream=%d", streamID)\n'
+        '\tdefer func() {\n'
+        '\t\tif closeErr := dtlsConn.Close(); closeErr != nil {\n'
+        '\t\t\tlog.Printf("[STREAM %d] failed to close DTLS connection: %s", streamID, closeErr)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[STREAM %d] Closed DTLS connection\\n", streamID)\n'
+        '\t}()\n'
+        '\tlog.Printf("[STREAM %d] Established DTLS connection!\\n", streamID)\n'
+    )
+    new = (
+        '\tvar transportConn net.Conn\n'
+        '\tvar err1 error\n'
+        '\ttransportName := "DTLS"\n'
+        '\tif useSRTP {\n'
+        '\t\ttransportName = "SRTP"\n'
+        '\t\tlog.Printf("[JPN_DIAG] SRTP_HANDSHAKE_START stream=%d", streamID)\n'
+        '\t\ttransportConn, err1 = srtpwrap.Client(dtlsctx, conn1, peer, nil)\n'
+        '\t\tif err1 != nil {\n'
+        '\t\t\tlog.Printf("[JPN_DIAG] SRTP_HANDSHAKE_FAILED stream=%d error=%v", streamID, err1)\n'
+        '\t\t\treturn fmt.Errorf("failed to connect SRTP: %w", err1)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_DIAG] SRTP_HANDSHAKE_OK stream=%d", streamID)\n'
+        '\t} else {\n'
+        '\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_START stream=%d", streamID)\n'
+        '\t\ttransportConn, err1 = dtlsFunc(dtlsctx, conn1, peer)\n'
+        '\t\tif err1 != nil {\n'
+        '\t\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_FAILED stream=%d error=%v", streamID, err1)\n'
+        '\t\t\treturn fmt.Errorf("failed to connect DTLS: %s", err1)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[JPN_DIAG] DTLS_HANDSHAKE_OK stream=%d", streamID)\n'
+        '\t}\n'
+        '\tdefer func() {\n'
+        '\t\tif closeErr := transportConn.Close(); closeErr != nil {\n'
+        '\t\t\tlog.Printf("[STREAM %d] failed to close %s connection: %s", streamID, transportName, closeErr)\n'
+        '\t\t}\n'
+        '\t\tlog.Printf("[STREAM %d] Closed %s connection", streamID, transportName)\n'
+        '\t}()\n'
+        '\tlog.Printf("[STREAM %d] Established %s connection!", streamID, transportName)\n'
+    )
+    block = replace_once(block, old, new, "replace DTLS-only worker with Legacy/SRTP transport")
+    # Route every DTLS operation, including heartbeat deadlines, through the selected transport.
+    block = block.replace("dtlsConn.", "transportConn.")
+    # Heartbeat frames use Legacy DTLS payload framing, not SRTP/RTP framing.
+    block = block.replace("if heartbeatEnabled {", "if heartbeatEnabled && !useSRTP {")
+    block = block.replace("if !heartbeatEnabled {", "if !heartbeatEnabled || useSRTP {")
+    if "dtlsConn" in block:
+        raise RuntimeError("unexpected dtlsConn reference remains in oneDtlsConnection")
+    source = source[:start] + block + source[end:]
+    path.write_text(source, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -497,7 +497,7 @@ class MainActivity : Activity() {
                 pendingSelectedOutbound = null
                 pendingSelectedName = null
                 if (isVpnRunning()) {
-                    XrayVpnService.stop(this@MainActivity)
+                    XrayVpnService.stop(this@MainActivity, recoverIncompleteTurn = false)
                     setStatus("Отключение VPN…")
                 } else {
                     if (selectedNodeIndex !in nodes.indices && nodes.isNotEmpty()) {
@@ -1479,7 +1479,7 @@ class MainActivity : Activity() {
             pingSuppressHaptics = true
             pingWaitingForVpnStop = true
             setStatus("Временно отключаю VPN для проверки серверов…")
-            XrayVpnService.stop(this)
+            XrayVpnService.stop(this, recoverIncompleteTurn = false)
             return
         }
 
@@ -1821,7 +1821,7 @@ class MainActivity : Activity() {
             pendingSelectedOutbound = JSONObject(outbound.toString())
             pendingSelectedName = name
             setStatus("Переключаюсь на сервер: $name…")
-            XrayVpnService.stop(this)
+            XrayVpnService.stop(this, recoverIncompleteTurn = false)
             return
         }
 
@@ -1901,9 +1901,15 @@ class MainActivity : Activity() {
         val selectedIsWireGuard =
             selected.optString("protocol").equals("wireguard", ignoreCase = true)
         val turnConfig = if (selectedIsWireGuard) {
-            val vkLink = turnPrefs.getString(TurnSettingsActivity.KEY_VK_LINK, "").orEmpty().trim()
-            if (vkLink.isBlank()) {
-                throw IllegalArgumentException("Чтобы заработало, добавь линк ВК")
+            val vkLinks = turnPrefs.getString(TurnSettingsActivity.KEY_VK_LINK, "").orEmpty()
+                .lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct().toList()
+            val vkLink = vkLinks.firstOrNull().orEmpty()
+            if (vkLinks.isEmpty()) {
+                throw IllegalArgumentException("Чтобы заработало, добавь хотя бы одну ссылку VK Call")
+            }
+            val vkCookieAuth = turnPrefs.getBoolean(TurnSettingsActivity.KEY_VK_COOKIE_AUTH, false)
+            if (vkCookieAuth && !VKCookieStore.hasSavedCookie(this)) {
+                throw IllegalArgumentException("Для авторизации VK сначала войди в аккаунт в настройках TURN")
             }
             val turnPeer = turnPeerAddressFromWireGuard(selected)
             val localPort = turnPrefs.getString(TurnSettingsActivity.KEY_LOCAL_PORT, "9000")
@@ -1921,6 +1927,8 @@ class MainActivity : Activity() {
             JSONObject()
                 .put("peer", turnPeer)
                 .put("vkLink", vkLink)
+                .put("vkLinks", JSONArray(vkLinks))
+                .put("vkCookieAuth", vkCookieAuth)
                 .put("listen", "127.0.0.1:$localPort")
                 .put("threads", threads)
                 .put("streamsPerCredential", streamsPerCredential)
