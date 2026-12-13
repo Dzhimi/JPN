@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Dzhimi/vk-turn-proxy
-          ref: 6c94338a34cb052b6f5e179ce92683bb76d5e4ef
+          ref: 5e6a9f169c1b80f435a71f5aad51b6ccbe29dfcf
           path: vk-turn-proxy
 
       - name: Set up Go
