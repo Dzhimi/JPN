@@ -23,6 +23,7 @@ class TurnSettingsActivity : Activity() {
     private lateinit var vkAuthStatus: TextView
     private lateinit var vkAuthSwitch: Switch
     private lateinit var transportModeGroup: RadioGroup
+    private var srtpTransportButtonId = View.NO_ID
     private var diagnosticsTapCount = 0
     private var lastDiagnosticsTap = 0L
 
@@ -77,17 +78,20 @@ class TurnSettingsActivity : Activity() {
         })
         transportModeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
+            val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
+                ?: TRANSPORT_LEGACY
             val legacy = RadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
                 text = "Legacy (DTLS)"
-                isChecked = true
+                isChecked = savedTransport != TRANSPORT_SRTP
             }
             val srtp = RadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
-                text = "SRTP (временно отключён)"
-                isEnabled = false
-                isChecked = false
+                text = "SRTP"
+                isEnabled = true
+                isChecked = savedTransport == TRANSPORT_SRTP
             }
+            srtpTransportButtonId = srtp.id
             addView(legacy)
             addView(srtp)
         }
@@ -95,7 +99,7 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         root.addView(TextView(this).apply {
-            text = "Для проверки PING/PONG используется Legacy (DTLS). SRTP временно отключён."
+            text = "SRTP требует сервер, запущенный с параметром -srtp. PING/PONG используется только в Legacy."
             textSize = 12f
             setPadding(0, dp(2), 0, dp(6))
         })
@@ -201,10 +205,15 @@ class TurnSettingsActivity : Activity() {
             threadsInput.error = "Укажи число от 1 до 64"
             return
         }
+        val selectedTransport = if (transportModeGroup.checkedRadioButtonId == srtpTransportButtonId) {
+            TRANSPORT_SRTP
+        } else {
+            TRANSPORT_LEGACY
+        }
         getSharedPreferences("jpn_settings", MODE_PRIVATE).edit()
             .putString(KEY_VK_LINK, links.joinToString("\n"))
             .putString(KEY_THREADS, threads.toString())
-            .putString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
+            .putString(KEY_TRANSPORT_MODE, selectedTransport)
             .apply()
         Toast.makeText(this, "Настройки TURN сохранены. Транспорт применится при следующем запуске TURN.", Toast.LENGTH_LONG).show()
         setResult(RESULT_OK)
