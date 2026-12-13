@@ -22,8 +22,8 @@ jobs:
       - name: Check out pinned vk-turn-proxy core
         uses: actions/checkout@v6
         with:
-          repository: cacggghp/vk-turn-proxy
-          ref: e8a96967dc66f3dbd631596ea6a8b9fe03f9be69
+          repository: Dzhimi/vk-turn-proxy
+          ref: 6c94338a34cb052b6f5e179ce92683bb76d5e4ef
           path: vk-turn-proxy
 
       - name: Set up Go
@@ -53,6 +53,11 @@ jobs:
         working-directory: vk-turn-proxy
         run: |
           go get github.com/pion/rtp@v1.10.1 github.com/pion/srtp/v3@v3.0.10
+
+      - name: Test heartbeat client and server
+        working-directory: vk-turn-proxy
+        run: |
+          go test ./client ./server -count=1
 
       - name: Test SRTP client/server handshake
         working-directory: vk-turn-proxy
