@@ -3,7 +3,8 @@ name: Build JPN TURN core (arm64)
 on:
   push:
     branches:
-      - Turn-fix
+      - jpn-1.4
+      - jpn-1.4-heartbeat-30s
     paths:
       - '.github/workflows/build-turn-core.yml'
       - 'tools/turn-core-patch/**'
@@ -81,10 +82,26 @@ jobs:
           file ../dist/libvkturn.so
           readelf -h ../dist/libvkturn.so
 
-      - name: Upload TURN core artifact
+      - name: Build Linux amd64 TURN server
+        working-directory: vk-turn-proxy
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: 0
+        run: |
+          go build -trimpath -ldflags "-s -w" -o ../dist/vk-turn-server-linux-amd64 ./server
+          file ../dist/vk-turn-server-linux-amd64
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum libvkturn.so vk-turn-server-linux-amd64 > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload TURN client and server artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: jpn-turn-core-arm64
-          path: dist/libvkturn.so
+          name: jpn-turn-client-arm64-and-server-linux-amd64
+          path: dist/*
           if-no-files-found: error
           retention-days: 14
