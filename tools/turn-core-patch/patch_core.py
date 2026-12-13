@@ -1070,75 +1070,77 @@ def patch_graceful_shutdown(client: Path) -> None:
     path = client / "main.go"
     source = path.read_text(encoding="utf-8")
 
-    # The heartbeat-enabled client already tracks all three DTLS workers
-    # (packet writer, reader, and heartbeat watchdog) with wg.Add(3)/wg.Done().
-    # Keep the older shutdown patch only for the pre-heartbeat client layout.
+    source = replace_once(
+        source,
+        '\tgo func() {\n'
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Terminating...\\n")\n'
+        '\t\tcancel()\n'
+        '\t\tselect {\n'
+        '\t\tcase <-signalChan:\n'
+        '\t\tcase <-time.After(5 * time.Second):\n'
+        '\t\t}\n'
+        '\t\tlog.Fatalf("Exit...\\n")\n'
+        '\t}()\n',
+        '\tgo func() {\n'
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
+        '\t\tcancel()\n'
+        '\t}()\n',
+        "allow TURN workers to finish graceful shutdown",
+    )
+
+    source = replace_once(
+        source,
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
+        '\t\tcancel()\n',
+        '\t\t<-signalChan\n'
+        '\t\tlog.Printf("[JPN_SHUTDOWN] SIGTERM received")\n'
+        '\t\tcancel()\n'
+        '\t\tlog.Printf("[JPN_SHUTDOWN] root context cancelled")\n',
+        "trace SIGTERM handling without exiting the process",
+    )
+
+
+
+
+    # The heartbeat client already waits for its three DTLS workers.
+    # Apply the legacy worker-count patch only to the pre-heartbeat layout.
     if "pongCh := make(chan uint32, 1)" not in source:
         source = replace_once(
             source,
-            '\tgo func() {\n'
-            '\t\t<-signalChan\n'
-            '\t\tlog.Printf("Terminating...\\n")\n'
-            '\t\tcancel()\n'
-            '\t\tselect {\n'
-            '\t\tcase <-signalChan:\n'
-            '\t\tcase <-time.After(5 * time.Second):\n'
-            '\t\t}\n'
-            '\t\tlog.Fatalf("Exit...\\n")\n'
-            '\t}()\n',
-            '\tgo func() {\n'
-            '\t\t<-signalChan\n'
-            '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
-            '\t\tcancel()\n'
-            '\t}()\n',
-            "allow TURN workers to finish graceful shutdown",
+            '\twg := sync.WaitGroup{}\n'
+            '\twg.Add(1)\n'
+            '\tcontext.AfterFunc(dtlsctx, func() {',
+            '\twg := sync.WaitGroup{}\n'
+            '\twg.Add(2)\n'
+            '\tcontext.AfterFunc(dtlsctx, func() {',
+            "wait for both DTLS packet workers",
         )
 
         source = replace_once(
             source,
-            '\t\t<-signalChan\n'
-            '\t\tlog.Printf("Shutdown requested; cancelling all TURN workers...")\n'
-            '\t\tcancel()\n',
-            '\t\t<-signalChan\n'
-            '\t\tlog.Printf("[JPN_SHUTDOWN] SIGTERM received")\n'
-            '\t\tcancel()\n'
-            '\t\tlog.Printf("[JPN_SHUTDOWN] root context cancelled")\n',
-            "trace SIGTERM handling without exiting the process",
+            '\tgo func() {\n'
+            '\t\tdefer dtlscancel()\n'
+            '\t\tfor {\n'
+            '\t\t\tselect {\n'
+            '\t\t\tcase <-dtlsctx.Done():\n'
+            '\t\t\t\treturn\n'
+            '\t\t\tcase pkt := <-inboundChan:',
+            '\tgo func() {\n'
+            '\t\tdefer wg.Done()\n'
+            '\t\tdefer dtlscancel()\n'
+            '\t\tfor {\n'
+            '\t\t\tselect {\n'
+            '\t\t\tcase <-dtlsctx.Done():\n'
+            '\t\t\t\treturn\n'
+            '\t\t\tcase pkt := <-inboundChan:',
+            "track DTLS outbound packet worker",
         )
 
-
     else:
-        pass  # heartbeat implementation already waits for all DTLS workers
-    source = replace_once(
-        source,
-        '\twg := sync.WaitGroup{}\n'
-        '\twg.Add(1)\n'
-        '\tcontext.AfterFunc(dtlsctx, func() {',
-        '\twg := sync.WaitGroup{}\n'
-        '\twg.Add(2)\n'
-        '\tcontext.AfterFunc(dtlsctx, func() {',
-        "wait for both DTLS packet workers",
-    )
-
-    source = replace_once(
-        source,
-        '\tgo func() {\n'
-        '\t\tdefer dtlscancel()\n'
-        '\t\tfor {\n'
-        '\t\t\tselect {\n'
-        '\t\t\tcase <-dtlsctx.Done():\n'
-        '\t\t\t\treturn\n'
-        '\t\t\tcase pkt := <-inboundChan:',
-        '\tgo func() {\n'
-        '\t\tdefer wg.Done()\n'
-        '\t\tdefer dtlscancel()\n'
-        '\t\tfor {\n'
-        '\t\t\tselect {\n'
-        '\t\t\tcase <-dtlsctx.Done():\n'
-        '\t\t\t\treturn\n'
-        '\t\t\tcase pkt := <-inboundChan:',
-        "track DTLS outbound packet worker",
-    )
+        pass  # heartbeat implementation already tracks all DTLS workers
 
     source = replace_once(
         source,
