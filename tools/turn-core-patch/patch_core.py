@@ -1423,6 +1423,7 @@ def patch_srtp(client: Path) -> None:
     block = block.replace("dtlsConn.", "transportConn.")
     # Heartbeat frames use Legacy DTLS payload framing, not SRTP/RTP framing.
     block = block.replace("if heartbeatEnabled {", "if heartbeatEnabled && !useSRTP {")
+    block = block.replace("if !heartbeatEnabled {", "if !heartbeatEnabled || useSRTP {")
     if "dtlsConn" in block:
         raise RuntimeError("unexpected dtlsConn reference remains in oneDtlsConnection")
     source = source[:start] + block + source[end:]
