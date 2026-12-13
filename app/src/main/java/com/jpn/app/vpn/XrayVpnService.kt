@@ -113,6 +113,8 @@ class XrayVpnService : VpnService() {
     @Volatile private var turnProcess: java.lang.Process? = null
     @Volatile private var activeTurnConnections: Int = 0
     @Volatile private var activeTurnLimit: Int = 0
+    @Volatile private var turnEverConnected: Boolean = false
+    private var turnRecoveryRunnable: Runnable? = null
     private var turnConfigForRecovery: JSONObject? = null
     private var turnSocketNameForRecovery: String? = null
     private var coreStarted = false
@@ -406,6 +408,9 @@ class XrayVpnService : VpnService() {
         builder.environment()["VK_PROFILE_PATH"] =
             File(filesDir, "vk_profile.json").absolutePath
 
+        turnRecoveryRunnable?.let { workerHandler.removeCallbacks(it) }
+        turnRecoveryRunnable = null
+        turnEverConnected = false
         activeTurnConnections = 0
         activeTurnLimit = threads
         getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).edit()
@@ -443,10 +448,15 @@ class XrayVpnService : VpnService() {
                         when {
                             (line.contains("Established DTLS connection", ignoreCase = true) ||
                                 line.contains("Established SRTP connection", ignoreCase = true)) -> {
-                                if (turnProcess === child) activeTurnConnections = (activeTurnConnections + 1).coerceAtMost(threads)
+                                if (turnProcess === child) {
+                                    turnEverConnected = true
+                                    activeTurnConnections = (activeTurnConnections + 1).coerceAtMost(threads)
+                                }
                                 val connectionCount = activeTurnConnections
                                 workerHandler.post {
                                     if (turnProcess === child && coreStarted) {
+                                        turnRecoveryRunnable?.let { workerHandler.removeCallbacks(it) }
+                                        turnRecoveryRunnable = null
                                         publishTurnConnectionCount(connectionCount, threads)
                                         updateVpnNotification("VPN-подключение активно")
                                         publishState("connected", "VPN подключён через TURN")
@@ -460,6 +470,14 @@ class XrayVpnService : VpnService() {
                                 workerHandler.post {
                                     if (turnProcess === child && coreStarted) {
                                         publishTurnConnectionCount(connectionCount, threads)
+                                        if (connectionCount == 0 && turnEverConnected) {
+                                            publishState(
+                                                "connecting",
+                                                "Связь с TURN потеряна. Пересоздание сессии…",
+                                                testMode
+                                            )
+                                            scheduleTurnSessionRecovery(child)
+                                        }
                                     }
                                 }
                             }
@@ -530,7 +548,45 @@ class XrayVpnService : VpnService() {
         TurnDiagnostics.record(this, "TURN-процесс запущен; локальный listener: $listen")
     }
 
+    private fun scheduleTurnSessionRecovery(child: Process) {
+        if (turnRecoveryRunnable != null) return
+
+        val recovery = Runnable {
+            turnRecoveryRunnable = null
+            if (turnProcess !== child || !coreStarted || activeTurnConnections != 0) return@Runnable
+
+            val config = turnConfigForRecovery?.let { JSONObject(it.toString()) }
+            val socketName = turnSocketNameForRecovery
+            if (config == null || socketName.isNullOrBlank()) {
+                publishState("error", "Не удалось восстановить TURN: отсутствуют параметры сессии", testMode)
+                return@Runnable
+            }
+
+            TurnDiagnostics.record(
+                this,
+                "Все ранее установленные TURN-потоки закрыты. Перезапуск клиента с новой Session ID"
+            )
+            try {
+                stopTurnProcess()
+                startTurnClient(config, socketName)
+                publishState("connecting", "Создание новой TURN-сессии…", testMode)
+            } catch (error: Exception) {
+                TurnDiagnostics.record(
+                    this,
+                    "Не удалось пересоздать TURN-сессию: ${error.javaClass.simpleName}: ${error.message ?: "ошибка без описания"}"
+                )
+                publishState("error", "Не удалось переподключить TURN: ${error.message ?: "ошибка"}", testMode)
+            }
+        }
+
+        turnRecoveryRunnable = recovery
+        // Give transient per-stream reconnects a short chance to recover first.
+        workerHandler.postDelayed(recovery, 3_000L)
+    }
+
     private fun stopTurnProcess() {
+        turnRecoveryRunnable?.let { workerHandler.removeCallbacks(it) }
+        turnRecoveryRunnable = null
         val child = turnProcess
         turnProcess = null
         if (child != null) {
@@ -548,6 +604,7 @@ class XrayVpnService : VpnService() {
         }
         activeTurnConnections = 0
         activeTurnLimit = 0
+        turnEverConnected = false
     }
 
     private fun stopWithTurnRecovery() {
