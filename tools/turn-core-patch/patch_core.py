@@ -1419,9 +1419,10 @@ def patch_srtp(client: Path) -> None:
         '\tlog.Printf("[STREAM %d] Established %s connection!", streamID, transportName)\n'
     )
     block = replace_once(block, old, new, "replace DTLS-only worker with Legacy/SRTP transport")
-    block = block.replace("dtlsConn.SetDeadline", "transportConn.SetDeadline")
-    block = block.replace("dtlsConn.Write", "transportConn.Write")
-    block = block.replace("dtlsConn.Read", "transportConn.Read")
+    # Route every DTLS operation, including heartbeat deadlines, through the selected transport.
+    block = block.replace("dtlsConn.", "transportConn.")
+    # Heartbeat frames use Legacy DTLS payload framing, not SRTP/RTP framing.
+    block = block.replace("if heartbeatEnabled {", "if heartbeatEnabled && !useSRTP {")
     if "dtlsConn" in block:
         raise RuntimeError("unexpected dtlsConn reference remains in oneDtlsConnection")
     source = source[:start] + block + source[end:]
