@@ -3,7 +3,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ "jpn-1.4" ]
+    branches: [ "jpn-1.4", "jpn-1.4-heartbeat-30s" ]
   workflow_dispatch: # Manual build for the selected JPN branch
 
 permissions:
@@ -51,8 +51,8 @@ jobs:
       - name: Checkout pinned TURN Go core
         uses: actions/checkout@v4
         with:
-          repository: cacggghp/vk-turn-proxy
-          ref: ca2c6167a1a70b8fad74d66ad05519619a65709c
+          repository: Dzhimi/vk-turn-proxy
+          ref: 2d5391bc0aaf5642453dd112c4d8d7d88d2a1f2d
           path: vk-turn-proxy
 
       - name: Patch TURN core for JPN socket protection
