@@ -56,3 +56,8 @@ Never commit the keystore or signing passwords to the repository.
 ## Third-party components and licenses
 
 JPN includes third-party components, including Xray/libXray and the VK TURN proxy core. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for component references and license information.
+
+
+## Stable baseline
+
+See [STABLE_BASELINE.md](STABLE_BASELINE.md) for the verified JPN 1.3.5 + TURN server v1.1.1 configuration and the rollback boundary for the experimental Session ID work.
