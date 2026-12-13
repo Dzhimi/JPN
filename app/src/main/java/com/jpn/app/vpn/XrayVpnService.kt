@@ -581,9 +581,9 @@ class XrayVpnService : VpnService() {
 
         turnRecoveryRunnable = recovery
         // The server expires a silent heartbeat session after 30 seconds.
-        // Wait long enough for its old relay allocations to be released before
+        // Wait a little longer so stale relay allocations are released before
         // creating a process with a fresh Session ID.
-        workerHandler.postDelayed(recovery, 20_000L)
+        workerHandler.postDelayed(recovery, 31_000L)
     }
 
     private fun stopTurnProcess() {
