@@ -15,7 +15,7 @@ android {
         applicationId = "com.jpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
+        versionCode = 17
         versionName = "1.3.6-srtp-test"
 
         ndk {
