@@ -358,13 +358,14 @@ class XrayVpnService : VpnService() {
         val listen = turnConfig.optString("listen", "127.0.0.1:9000").trim()
         val threads = turnConfig.optInt("threads", 40).coerceIn(1, 64)
         val streamsPerCredential = 10
-        // PING/PONG is defined for Legacy DTLS. Reset any previously saved SRTP selection.
-        getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).edit()
-            .putString(
+        // SRTP and Legacy DTLS are selected in TURN settings and persisted between runs.
+        // PING/PONG is only used by the Legacy transport.
+        val selectedTransport = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
+            .getString(
                 com.jpn.app.TurnSettingsActivity.KEY_TRANSPORT_MODE,
                 com.jpn.app.TurnSettingsActivity.TRANSPORT_LEGACY
-            ).apply()
-        val useSrtp = false
+            )
+        val useSrtp = selectedTransport == com.jpn.app.TurnSettingsActivity.TRANSPORT_SRTP
         if (peer.isBlank() || vkLinks.isEmpty()) {
             throw IllegalStateException("Не заполнены адрес TURN-сервера и ссылка VK Calls")
         }
