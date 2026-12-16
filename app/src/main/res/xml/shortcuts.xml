@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="jpn_connect"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_connect_short"
+        android:shortcutLongLabel="@string/shortcut_connect_long">
+        <intent
+            android:action="com.jpn.app.action.SHORTCUT_CONNECT"
+            android:targetPackage="com.jpn.app"
+            android:targetClass="com.jpn.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="jpn_disconnect"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_disconnect_short"
+        android:shortcutLongLabel="@string/shortcut_disconnect_long">
+        <intent
+            android:action="com.jpn.app.action.SHORTCUT_DISCONNECT"
+            android:targetPackage="com.jpn.app"
+            android:targetClass="com.jpn.app.MainActivity" />
+    </shortcut>
+</shortcuts>
