@@ -190,34 +190,29 @@ class TurnSettingsActivity : Activity() {
     }
 
     private fun showVkLoginRequired() {
-        val pageBackground = if (JpnTheme.isDark(this)) 0xFF18191E.toInt() else android.graphics.Color.WHITE
-        val root = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(pageBackground)
-        }
-        val content = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(18), dp(12), dp(18), dp(20))
         }
-        content.addView(TextView(this).apply {
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(dp(18), dp(12) + insets.systemWindowInsetTop,
+                dp(18), dp(20) + insets.systemWindowInsetBottom)
+            insets
+        }
+
+        root.addView(TextView(this).apply {
             text = "Нет активной сессии VK"
-            textSize = 26f
+            textSize = 16f
             gravity = android.view.Gravity.CENTER
-            setTextColor(JpnTheme.textPrimary(this@TurnSettingsActivity))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        content.addView(Button(this).apply {
-            text = "Войти в VK"
-            textSize = 26f
-            isAllCaps = false
-            setTextColor(JpnTheme.textPrimary(this@TurnSettingsActivity))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(JpnTheme.surface(this@TurnSettingsActivity))
-                setStroke(dp(3), JpnTheme.textPrimary(this@TurnSettingsActivity))
-                cornerRadius = dp(18).toFloat()
-            }
+
+        root.addView(Button(this).apply {
+            text = "Войти через VK"
             setOnClickListener {
                 startActivityForResult(
                     Intent(this@TurnSettingsActivity, VKAuthActivity::class.java),
@@ -226,21 +221,13 @@ class TurnSettingsActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(112)
+            LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            topMargin = dp(38)
+            topMargin = dp(18)
         })
-        root.addView(content, android.widget.FrameLayout.LayoutParams(
-            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
-        ))
+
         setContentView(root)
-        window.statusBarColor = pageBackground
-        window.navigationBarColor = pageBackground
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            window.decorView.systemUiVisibility = if (JpnTheme.isDark(this)) 0 else
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        }
+        JpnTheme.apply(this, root)
     }
 
     private fun updateVkAuthStatus() {
