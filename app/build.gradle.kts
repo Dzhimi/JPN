@@ -15,8 +15,8 @@ android {
         applicationId = "com.jpn.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.3.6-srtp-test"
+        versionCode = 18
+        versionName = "1.5.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
