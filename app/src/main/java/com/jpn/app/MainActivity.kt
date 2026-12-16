@@ -377,6 +377,9 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (intent != null) {
             setIntent(intent)
+            launchedFromQuickSettings = intent.action == ACTION_QUICK_SETTINGS_TOGGLE
+            launchedFromShortcut = intent.action == ACTION_SHORTCUT_CONNECT ||
+                intent.action == ACTION_SHORTCUT_DISCONNECT
             handleQuickSettingsIntent(intent)
         }
     }
