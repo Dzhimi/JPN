@@ -11,7 +11,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -211,7 +210,7 @@ class SiteRoutingActivity : Activity() {
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val search = EditText(this).apply { hint = "Поиск категории"; setSingleLine(true) }; content.addView(search, matchWidth())
         val scroll = ScrollView(this); val choices = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; scroll.addView(choices); content.addView(scroll, LinearLayout.LayoutParams(-1, dp(360)))
-        fun render(filter: String) { choices.removeAllViews(); categories.filter { it.contains(filter.trim(), true) }.forEach { category -> choices.addView(CheckBox(this).apply { text = category; isChecked = selected.contains(category); setOnCheckedChangeListener { _, checked -> if (checked) selected.add(category) else selected.remove(category) } }, matchWidth()) } }
+        fun render(filter: String) { choices.removeAllViews(); categories.filter { it.contains(filter.trim(), true) }.forEach { category -> choices.addView(JpnCheckBox(this).apply { text = category; isChecked = selected.contains(category); setOnCheckedChangeListener { _, checked -> if (checked) selected.add(category) else selected.remove(category) } }, matchWidth()) } }
         render("")
         search.addTextChangedListener(object : TextWatcher { override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}; override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { render(s?.toString().orEmpty()) }; override fun afterTextChanged(s: Editable?) {} })
         AlertDialog.Builder(this).setTitle("Категории $title").setView(content).setNegativeButton("Отмена", null).setNeutralButton("Очистить", null).setPositiveButton("Сохранить") { _, _ -> saveList(key, selected.sorted()); renderUnifiedEntries() }.create().also { dialog ->
