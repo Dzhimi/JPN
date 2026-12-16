@@ -64,7 +64,6 @@
             android:name=".ShortcutActionActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:noHistory="true"
             android:theme="@style/JpnVpnConsentTheme" />
         <activity
             android:name=".MainActivity"
