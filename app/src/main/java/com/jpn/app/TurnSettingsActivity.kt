@@ -32,6 +32,10 @@ class TurnSettingsActivity : Activity() {
         JpnTheme.applyBeforeCreate(this)
 
         val prefs = getSharedPreferences("jpn_settings", MODE_PRIVATE)
+        if (!VKCookieStore.hasSavedCookie(this)) {
+            showVkLoginRequired()
+            return
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(20))
@@ -177,6 +181,62 @@ class TurnSettingsActivity : Activity() {
         updateVkAuthStatus()
     }
 
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VK_AUTH) {
+            recreate()
+        }
+    }
+
+    private fun showVkLoginRequired() {
+        val root = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(JpnTheme.background(this@TurnSettingsActivity))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+        }
+        content.addView(TextView(this).apply {
+            text = "Нет активной сессии VK"
+            textSize = 26f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(JpnTheme.textPrimary(this@TurnSettingsActivity))
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        content.addView(Button(this).apply {
+            text = "Войти в VK"
+            textSize = 26f
+            isAllCaps = false
+            setTextColor(JpnTheme.textPrimary(this@TurnSettingsActivity))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(JpnTheme.surface(this@TurnSettingsActivity))
+                setStroke(dp(3), JpnTheme.textPrimary(this@TurnSettingsActivity))
+                cornerRadius = dp(18).toFloat()
+            }
+            setOnClickListener {
+                startActivityForResult(
+                    Intent(this@TurnSettingsActivity, VKAuthActivity::class.java),
+                    REQUEST_VK_AUTH
+                )
+            }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(112)
+        ).apply {
+            topMargin = dp(38)
+        })
+        root.addView(content, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
+        JpnTheme.apply(this, root)
+    }
+
     private fun updateVkAuthStatus() {
         if (!::vkAuthStatus.isInitialized) return
         val enabled = getSharedPreferences("jpn_settings", MODE_PRIVATE)
@@ -234,5 +294,6 @@ class TurnSettingsActivity : Activity() {
         const val TRANSPORT_LEGACY = "legacy"
         const val TRANSPORT_SRTP = "srtp"
         const val KEY_TURN_DIAGNOSTICS_VISIBLE = "turn_diagnostics_visible"
+        private const val REQUEST_VK_AUTH = 7101
     }
 }

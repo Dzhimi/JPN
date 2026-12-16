@@ -135,7 +135,7 @@ class XrayVpnService : VpnService() {
         latestStartId = startId
         when (intent?.action) {
             ACTION_CAPTCHA_OPENED -> {
-                updateVpnNotification("VPN-подключение активно")
+                updateVpnNotification("Подключено через TURN")
                 return START_NOT_STICKY
             }
             ACTION_CAPTCHA_COMPLETED -> {
@@ -338,7 +338,7 @@ class XrayVpnService : VpnService() {
             turnConfig != null -> {
                 val threads = turnConfig.optInt("threads", 10).coerceIn(1, 64)
                 val captchaCount = (threads + 9) / 10
-                "Нужно будет подтвердить $captchaCount CAPTCHA"            }
+                "Подключаюсь к TURN"            }
             else -> "VPN подключён"
         }
         publishState(if (turnConfig != null && !testMode) "connecting" else "connected", statusMessage, testMode)
@@ -458,7 +458,7 @@ class XrayVpnService : VpnService() {
                                         turnRecoveryRunnable?.let { workerHandler.removeCallbacks(it) }
                                         turnRecoveryRunnable = null
                                         publishTurnConnectionCount(connectionCount, threads)
-                                        updateVpnNotification("VPN-подключение активно")
+                                        updateVpnNotification("Подключено через TURN")
                                         publishState("connected", "VPN подключён через TURN")
                                     }
                                 }

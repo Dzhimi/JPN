@@ -28,6 +28,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import libXray.LibXray
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.barcode.Barcode
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.common.InputImage
 import com.jpn.app.vpn.XrayVpnService
 import org.json.JSONArray
 import org.json.JSONObject
@@ -89,6 +93,7 @@ class MainActivity : Activity() {
         private const val KEY_SELECTED_NODE_INDEX = "selected_node_index"
         private const val VPN_REQUEST_CODE = 4102
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 4106
+        private const val QR_IMAGE_REQUEST_CODE = 4107
         private const val KEY_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
         const val ACTION_QUICK_SETTINGS_TOGGLE = "com.jpn.app.action.QUICK_SETTINGS_TOGGLE"
         private const val MAX_SUBSCRIPTION_BYTES = 16 * 1024 * 1024
@@ -771,6 +776,10 @@ class MainActivity : Activity() {
                     }
                     menu.add("Сканировать QR-код").setOnMenuItemClickListener {
                         scanSubscriptionQr()
+                        true
+                    }
+                    menu.add("Загрузить QR-код из изображения").setOnMenuItemClickListener {
+                        chooseSubscriptionQrImage()
                         true
                     }
                 }.show()
@@ -2035,6 +2044,19 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == QR_IMAGE_REQUEST_CODE) {
+            if (resultCode == RESULT_OK) {
+                val imageUri = data?.data
+                if (imageUri == null) {
+                    setStatus("Изображение QR-кода не выбрано")
+                } else {
+                    decodeSubscriptionQrImage(imageUri)
+                }
+            } else {
+                setStatus("Загрузка изображения отменена")
+            }
+            return
+        }
         if (requestCode != VPN_REQUEST_CODE) return
 
         val config = pendingXrayConfig
@@ -2081,6 +2103,44 @@ class MainActivity : Activity() {
             setStatus("Запуск VPN…")
         } catch (error: Exception) {
             setStatus("Не удалось запустить VPN: ${error.message ?: "ошибка"}")
+        }
+    }
+
+    private fun chooseSubscriptionQrImage() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        startActivityForResult(intent, QR_IMAGE_REQUEST_CODE)
+    }
+
+    private fun decodeSubscriptionQrImage(uri: android.net.Uri) {
+        setStatus("Распознаю QR-код на устройстве…")
+        val options = BarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .build()
+        val scanner = BarcodeScanning.getClient(options)
+        try {
+            val image = InputImage.fromFilePath(this, uri)
+            scanner.process(image)
+                .addOnSuccessListener { barcodes ->
+                    val value = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }
+                        ?.rawValue?.trim()
+                    if (value.isNullOrBlank()) {
+                        setStatus("В выбранном изображении QR-код не найден")
+                    } else {
+                        handleScannedQr(value)
+                    }
+                }
+                .addOnFailureListener {
+                    setStatus("Не удалось распознать QR-код на изображении")
+                }
+                .addOnCompleteListener {
+                    scanner.close()
+                }
+        } catch (_: Exception) {
+            scanner.close()
+            setStatus("Не удалось открыть выбранное изображение")
         }
     }
 
