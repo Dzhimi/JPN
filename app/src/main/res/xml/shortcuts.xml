@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="jpn_connect"
         android:enabled="true"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/shortcut_play"
         android:shortcutShortLabel="@string/shortcut_connect_short"
         android:shortcutLongLabel="@string/shortcut_connect_long">
         <intent
@@ -14,7 +14,7 @@
     <shortcut
         android:shortcutId="jpn_disconnect"
         android:enabled="true"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/shortcut_stop"
         android:shortcutShortLabel="@string/shortcut_disconnect_short"
         android:shortcutLongLabel="@string/shortcut_disconnect_long">
         <intent
