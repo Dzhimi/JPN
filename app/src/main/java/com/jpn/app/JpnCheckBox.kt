@@ -9,7 +9,6 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
-import android.util.StateSet
 import android.view.animation.DecelerateInterpolator
 import android.widget.CheckBox
 
@@ -120,10 +119,10 @@ private class JpnCheckboxDrawable(
     }
 
     override fun onStateChange(state: IntArray): Boolean {
-        val nextChecked = StateSet.stateSetMatches(state, intArrayOf(android.R.attr.state_checked))
-        val nextEnabled = StateSet.stateSetMatches(state, intArrayOf(android.R.attr.state_enabled))
-        val nextFocused = StateSet.stateSetMatches(state, intArrayOf(android.R.attr.state_focused))
-        val nextPressed = StateSet.stateSetMatches(state, intArrayOf(android.R.attr.state_pressed))
+        val nextChecked = state.contains(android.R.attr.state_checked)
+        val nextEnabled = state.contains(android.R.attr.state_enabled)
+        val nextFocused = state.contains(android.R.attr.state_focused)
+        val nextPressed = state.contains(android.R.attr.state_pressed)
 
         if (checked != nextChecked) {
             checked = nextChecked
