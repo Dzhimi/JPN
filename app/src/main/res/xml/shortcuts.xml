@@ -9,7 +9,7 @@
         <intent
             android:action="com.jpn.app.action.SHORTCUT_CONNECT"
             android:targetPackage="com.jpn.app"
-            android:targetClass="com.jpn.app.MainActivity" />
+            android:targetClass="com.jpn.app.ShortcutActionActivity" />
     </shortcut>
     <shortcut
         android:shortcutId="jpn_disconnect"
@@ -20,6 +20,6 @@
         <intent
             android:action="com.jpn.app.action.SHORTCUT_DISCONNECT"
             android:targetPackage="com.jpn.app"
-            android:targetClass="com.jpn.app.MainActivity" />
+            android:targetClass="com.jpn.app.ShortcutActionActivity" />
     </shortcut>
 </shortcuts>
