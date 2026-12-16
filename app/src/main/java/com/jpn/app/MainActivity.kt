@@ -96,6 +96,8 @@ class MainActivity : Activity() {
         private const val QR_IMAGE_REQUEST_CODE = 4107
         private const val KEY_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
         const val ACTION_QUICK_SETTINGS_TOGGLE = "com.jpn.app.action.QUICK_SETTINGS_TOGGLE"
+        const val ACTION_SHORTCUT_CONNECT = "com.jpn.app.action.SHORTCUT_CONNECT"
+        const val ACTION_SHORTCUT_DISCONNECT = "com.jpn.app.action.SHORTCUT_DISCONNECT"
         private const val MAX_SUBSCRIPTION_BYTES = 16 * 1024 * 1024
         const val KEY_PENDING_TURN_CAPTCHA = "turn_pending_captcha_url"
         @Volatile private var pingGStarted = false
@@ -180,6 +182,7 @@ class MainActivity : Activity() {
 
     private var appliedDarkTheme: Boolean = false
     private var launchedFromQuickSettings: Boolean = false
+    private var launchedFromShortcut: Boolean = false
     @Volatile private var pingGResult: Boolean? = null
     private var mainInitializationCompleted = false
     private var startupDialogShowing = false
@@ -187,9 +190,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         launchedFromQuickSettings = intent?.action == ACTION_QUICK_SETTINGS_TOGGLE
-        if (launchedFromQuickSettings) setTheme(R.style.JpnVpnConsentTheme)
+        launchedFromShortcut = intent?.action == ACTION_SHORTCUT_CONNECT ||
+            intent?.action == ACTION_SHORTCUT_DISCONNECT
+        if (launchedFromQuickSettings || launchedFromShortcut) setTheme(R.style.JpnVpnConsentTheme)
         super.onCreate(savedInstanceState)
-        if (!launchedFromQuickSettings) JpnTheme.applyBeforeCreate(this)
+        if (!launchedFromQuickSettings && !launchedFromShortcut) JpnTheme.applyBeforeCreate(this)
         appliedDarkTheme = JpnTheme.isDark(this)
         lastHapticVpnState = preferences.getString(KEY_VPN_STATE, "disconnected")
         buildScreen()
@@ -201,7 +206,7 @@ class MainActivity : Activity() {
 
 
     private fun requestNotificationPermissionIfNeeded() {
-        if (launchedFromQuickSettings || Build.VERSION.SDK_INT < 33 ||
+        if (launchedFromQuickSettings || launchedFromShortcut || Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED ||
             preferences.getBoolean(KEY_NOTIFICATION_PERMISSION_REQUESTED, false)
         ) return
@@ -293,7 +298,7 @@ class MainActivity : Activity() {
         refreshVpnState()
         handleQuickSettingsIntent(intent)
         mainInitializationCompleted = true
-        if (nodes.isEmpty() && !launchedFromQuickSettings) {
+        if (nodes.isEmpty() && !launchedFromQuickSettings && !launchedFromShortcut) {
             val noServersDialog = android.app.AlertDialog.Builder(this)
                 .setTitle("Серверы не добавлены")
                 .setMessage("Нажмите «+», чтобы добавить подписку.")
@@ -311,7 +316,7 @@ class MainActivity : Activity() {
     }
 
     private fun startPingGCheck() {
-        if (launchedFromQuickSettings || pingGStarted) return
+        if (launchedFromQuickSettings || launchedFromShortcut || pingGStarted) return
         pingGStarted = true
 
         Thread({
@@ -1811,6 +1816,7 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     mainHandler.post {
                         setStatus("Сервер сохранён, но пока не поддерживается: ${safeImportError(error.message)}")
+                        if (launchedFromShortcut) finish()
                     }
                 }
             }.start()
@@ -1853,6 +1859,7 @@ class MainActivity : Activity() {
             } catch (error: Exception) {
                 mainHandler.post {
                     setStatus("Ошибка конфигурации: ${error.message ?: "не удалось подготовить"}")
+                    if (launchedFromShortcut) finish()
                 }
             }
         }.start()
@@ -1868,6 +1875,7 @@ class MainActivity : Activity() {
         val message = "Чтобы заработало, добавь линк ВК"
         setStatus(message)
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+        if (launchedFromShortcut) finish()
     }
 
     private fun turnPeerAddressFromWireGuard(outbound: JSONObject): String {
@@ -2066,19 +2074,37 @@ class MainActivity : Activity() {
         } else {
             setStatus("Разрешение Android VPN не предоставлено")
         }
-        if (launchedFromQuickSettings) finish()
+        if (launchedFromQuickSettings || launchedFromShortcut) finish()
     }
 
     private fun handleQuickSettingsIntent(intent: Intent?) {
-        if (intent?.action != ACTION_QUICK_SETTINGS_TOGGLE) return
-        intent.action = null
-
-        if (isVpnRunning()) {
-            setStatus("Отключение VPN…")
-            XrayVpnService.stop(this)
-            return
+        when (intent?.action) {
+            ACTION_QUICK_SETTINGS_TOGGLE -> {
+                intent.action = null
+                if (isVpnRunning()) {
+                    setStatus("Отключение VPN…")
+                    XrayVpnService.stop(this)
+                    return
+                }
+                connectToCurrentSelectedServer()
+            }
+            ACTION_SHORTCUT_CONNECT -> {
+                intent.action = null
+                if (isVpnRunning()) {
+                    finish()
+                    return
+                }
+                connectToCurrentSelectedServer()
+            }
+            ACTION_SHORTCUT_DISCONNECT -> {
+                intent.action = null
+                if (isVpnRunning()) XrayVpnService.stop(this)
+                finish()
+            }
         }
+    }
 
+    private fun connectToCurrentSelectedServer() {
         if (selectedNodeIndex !in nodes.indices) {
             selectedNodeIndex = preferences.getInt(KEY_SELECTED_NODE_INDEX, -1)
         }
@@ -2091,6 +2117,10 @@ class MainActivity : Activity() {
         val selected = nodes.getOrNull(selectedNodeIndex)
         if (selected == null) {
             setStatus("Сначала добавь сервер в JPN")
+            if (launchedFromShortcut) {
+                android.widget.Toast.makeText(this, "Сначала добавь сервер в JPN", android.widget.Toast.LENGTH_LONG).show()
+                finish()
+            }
             return
         }
         val name = selected.optString("tag").ifBlank { "Сервер ${selectedNodeIndex + 1}" }
@@ -2103,7 +2133,9 @@ class MainActivity : Activity() {
             setStatus("Запуск VPN…")
         } catch (error: Exception) {
             setStatus("Не удалось запустить VPN: ${error.message ?: "ошибка"}")
+            if (launchedFromShortcut) finish()
         }
+        if (launchedFromShortcut) finish()
     }
 
     private fun chooseSubscriptionQrImage() {
