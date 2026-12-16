@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">JPN</string>
     <string name="bootstrap_status">Основа приложения создана. VPN-функции находятся в разработке.</string>
+    <string name="shortcut_connect_short">Подключить</string>
+    <string name="shortcut_connect_long">Подключиться к выбранному серверу</string>
+    <string name="shortcut_disconnect_short">Отключить</string>
+    <string name="shortcut_disconnect_long">Отключить VPN</string>
 </resources>
