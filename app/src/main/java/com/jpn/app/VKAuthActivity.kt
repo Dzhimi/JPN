@@ -36,6 +36,15 @@ class VKAuthActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(
+                dp(12),
+                dp(10) + insets.systemWindowInsetTop,
+                dp(12),
+                dp(10) + insets.systemWindowInsetBottom
+            )
+            insets
+        }
         root.addView(TextView(this).apply {
             text = "Вход в аккаунт VK"
             textSize = 21f
@@ -84,6 +93,7 @@ class VKAuthActivity : Activity() {
         ))
 
         setContentView(root)
+        root.requestApplyInsets()
         JpnTheme.apply(this, root)
         webView.loadUrl("https://vk.ru/")
         handler.post(harvestRunnable)
