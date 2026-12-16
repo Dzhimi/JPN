@@ -190,8 +190,9 @@ class TurnSettingsActivity : Activity() {
     }
 
     private fun showVkLoginRequired() {
+        val pageBackground = if (JpnTheme.isDark(this)) 0xFF18191E.toInt() else android.graphics.Color.WHITE
         val root = android.widget.FrameLayout(this).apply {
-            setBackgroundColor(JpnTheme.background(this@TurnSettingsActivity))
+            setBackgroundColor(pageBackground)
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -234,7 +235,12 @@ class TurnSettingsActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(root)
-        JpnTheme.apply(this, root)
+        window.statusBarColor = pageBackground
+        window.navigationBarColor = pageBackground
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            window.decorView.systemUiVisibility = if (JpnTheme.isDark(this)) 0 else
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
     }
 
     private fun updateVkAuthStatus() {
