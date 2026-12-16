@@ -89,8 +89,11 @@ private class JpnCheckboxDrawable(
             canvas.drawRoundRect(focusRect, radius + extra, radius + extra, focusPaint)
         }
 
-        fillPaint.color = blend(Color.TRANSPARENT, accent, checkProgress)
-        fillPaint.alpha = if (enabled) 255 else 120
+        val fillColor = blend(Color.TRANSPARENT, accent, checkProgress)
+        fillPaint.color = fillColor
+        // Preserve the interpolated alpha: forcing 255 made unchecked boxes
+        // render as opaque black on light backgrounds.
+        fillPaint.alpha = (Color.alpha(fillColor) * if (enabled) 1f else 0.47f).toInt()
         canvas.drawRoundRect(shape, radius, radius, fillPaint)
 
         strokePaint.color = if (enabled) outline else disabledOutline
