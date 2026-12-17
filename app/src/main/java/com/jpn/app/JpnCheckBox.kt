@@ -9,19 +9,29 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
 import android.view.animation.DecelerateInterpolator
 import android.widget.CheckBox
 
 /** JPN checkbox visuals with native CheckBox interaction and accessibility. */
 class JpnCheckBox(context: Context) : CheckBox(context) {
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
     init {
         buttonTintList = null
-        buttonDrawable = JpnCheckboxDrawable(context, false)
+        buttonDrawable = InsetDrawable(
+            JpnCheckboxDrawable(context, false),
+            0, 0, dp(8), 0
+        )
     }
 
     internal fun applyJpnStyle(dark: Boolean) {
         buttonTintList = null
-        buttonDrawable = JpnCheckboxDrawable(context, dark)
+        buttonDrawable = InsetDrawable(
+            JpnCheckboxDrawable(context, dark),
+            0, 0, dp(8), 0
+        )
     }
 }
 
