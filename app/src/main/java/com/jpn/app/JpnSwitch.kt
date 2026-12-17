@@ -20,8 +20,8 @@ class JpnSwitch(context: Context) : Switch(context) {
         text = null
         thumbTintList = null
         trackTintList = null
-        switchMinWidth = dp(52)
-        minimumHeight = dp(32)
+        switchMinWidth = dp(36)
+        minimumHeight = dp(23)
         applyJpnStyle(false)
     }
 
@@ -31,7 +31,7 @@ class JpnSwitch(context: Context) : Switch(context) {
         thumbTintList = null
         trackTintList = null
         splitTrack = false
-        switchMinWidth = dp(52)
+        switchMinWidth = dp(36)
         thumbDrawable = JpnSwitchThumbDrawable(context, dark)
         trackDrawable = JpnSwitchTrackDrawable(context, dark)
     }
@@ -126,8 +126,8 @@ private class JpnSwitchTrackDrawable(
     }
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
-    override fun getIntrinsicWidth() = dp(52f).toInt()
-    override fun getIntrinsicHeight() = dp(32f).toInt()
+    override fun getIntrinsicWidth() = dp(36f).toInt()
+    override fun getIntrinsicHeight() = dp(22f).toInt()
 }
 
 private class JpnSwitchThumbDrawable(
@@ -185,6 +185,6 @@ private class JpnSwitchThumbDrawable(
     }
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
-    override fun getIntrinsicWidth() = dp(28f).toInt()
-    override fun getIntrinsicHeight() = dp(28f).toInt()
+    override fun getIntrinsicWidth() = dp(20f).toInt()
+    override fun getIntrinsicHeight() = dp(20f).toInt()
 }
