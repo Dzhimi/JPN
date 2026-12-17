@@ -6,7 +6,6 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
-import android.widget.Switch
 import android.widget.TextView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -54,7 +53,7 @@ class SubscriptionAutoUpdateActivity : Activity() {
         toggleRow.addView(TextView(this).apply {
             text = "Обновлять автоматически"; textSize = 16f; setTextColor(primary)
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        toggleRow.addView(Switch(this).apply {
+        toggleRow.addView(JpnSwitch(this).apply {
             isChecked = prefs.getBoolean(KEY_ENABLED, true)
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(KEY_ENABLED, checked).apply()

@@ -46,6 +46,7 @@ private class JpnSwitchTrackDrawable(
     private val offColor = if (dark) Color.rgb(73, 75, 87) else Color.rgb(218, 218, 228)
     private val onColor = if (dark) Color.rgb(170, 164, 224) else Color.rgb(112, 106, 165)
     private val disabledOff = if (dark) Color.rgb(61, 63, 73) else Color.rgb(226, 226, 233)
+    private val disabledOn = if (dark) Color.rgb(112, 108, 145) else Color.rgb(177, 173, 205)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private var checkedProgress = 0f
@@ -66,7 +67,7 @@ private class JpnSwitchTrackDrawable(
         val inset = dp(1.5f)
         rect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset)
         val color = blend(offColor, onColor, checkedProgress)
-        paint.color = if (enabled) color else blend(disabledOff, offColor, checkedProgress)
+        paint.color = if (enabled) color else blend(disabledOff, disabledOn, checkedProgress)
         paint.alpha = if (enabled) 255 else 150
         canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, paint)
         canvas.restoreToCount(save)
