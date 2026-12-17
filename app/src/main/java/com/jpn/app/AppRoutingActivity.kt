@@ -10,7 +10,6 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -297,9 +296,11 @@ class AppRoutingActivity : Activity() {
                 marginEnd = dp(10)
             })
 
-            val checkBox = CheckBox(this).apply {
+            val checkBox = JpnCheckBox(this).apply {
                 text = app.label
                 textSize = 15f
+                setTextColor(JpnTheme.textPrimary(this@AppRoutingActivity))
+                applyJpnStyle(JpnTheme.isDark(this@AppRoutingActivity))
                 isChecked = selectedPackages.contains(app.packageName)
                 setOnCheckedChangeListener { _, checked ->
                     if (checked) selectedPackages.add(app.packageName)
