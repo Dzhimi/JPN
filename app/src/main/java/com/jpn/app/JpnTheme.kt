@@ -100,7 +100,9 @@ object JpnTheme {
                     v.background = it
                 }
             }
-            if (v is JpnCheckBox) {
+            if (v is JpnSwitch) {
+                v.applyJpnStyle(dark)
+            } else if (v is JpnCheckBox) {
                 v.applyJpnStyle(dark)
             } else if (v is JpnRadioButton) {
                 v.applyJpnStyle(dark)

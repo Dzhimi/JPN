@@ -14,7 +14,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -35,7 +34,7 @@ class SiteRoutingActivity : Activity() {
     }
 
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
-    private lateinit var enabledSwitch: Switch
+    private lateinit var enabledSwitch: JpnSwitch
     private lateinit var entriesContainer: LinearLayout
     private lateinit var addButton: Button
     private lateinit var routingBody: LinearLayout
@@ -101,7 +100,7 @@ class SiteRoutingActivity : Activity() {
             textSize = 15f
             setTextColor(0xFF202124.toInt())
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        enabledSwitch = Switch(this).apply { isChecked = prefs.getBoolean(KEY_ENABLED, true); contentDescription = "Маршрутизация сайтов включена" }
+        enabledSwitch = JpnSwitch(this).apply { isChecked = prefs.getBoolean(KEY_ENABLED, true); contentDescription = "Маршрутизация сайтов включена" }
         toggleRow.addView(enabledSwitch)
         root.addView(toggleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
         routingScroll = ScrollView(this)

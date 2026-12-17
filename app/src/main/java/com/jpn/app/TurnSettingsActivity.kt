@@ -13,7 +13,6 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Switch
 import android.widget.Toast
 
 class TurnSettingsActivity : Activity() {
@@ -21,7 +20,7 @@ class TurnSettingsActivity : Activity() {
     private lateinit var vkLinkInput: EditText
     private lateinit var threadsInput: EditText
     private lateinit var vkAuthStatus: TextView
-    private lateinit var vkAuthSwitch: Switch
+    private lateinit var vkAuthSwitch: JpnSwitch
     private lateinit var transportModeGroup: RadioGroup
     private var srtpTransportButtonId = View.NO_ID
     private var diagnosticsTapCount = 0
@@ -133,15 +132,25 @@ class TurnSettingsActivity : Activity() {
             setPadding(0, dp(8), 0, dp(4))
         }
         root.addView(vkAuthStatus)
-        vkAuthSwitch = Switch(this).apply {
-            text = "Использовать авторизацию аккаунта VK"
+        vkAuthSwitch = JpnSwitch(this).apply {
             isChecked = prefs.getBoolean(KEY_VK_COOKIE_AUTH, false)
+            contentDescription = "Использовать авторизацию аккаунта VK"
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(KEY_VK_COOKIE_AUTH, checked).apply()
                 updateVkAuthStatus()
             }
         }
-        root.addView(vkAuthSwitch)
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(TextView(this@TurnSettingsActivity).apply {
+                text = "Использовать авторизацию аккаунта VK"
+                textSize = 14f
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(vkAuthSwitch)
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
         root.addView(Button(this).apply {
             text = "Войти через VK"
             setOnClickListener {

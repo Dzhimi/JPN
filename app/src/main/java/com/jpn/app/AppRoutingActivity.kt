@@ -16,7 +16,6 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import java.text.Collator
 import java.util.Locale
@@ -146,7 +145,7 @@ class AppRoutingActivity : Activity() {
             routingToggleLabel,
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
-        val routingSwitch = Switch(this).apply {
+        val routingSwitch = JpnSwitch(this).apply {
             isChecked = preferences.getBoolean(enabledKey, false)
             contentDescription = "Маршрутизация приложений включена"
             setOnCheckedChangeListener { _, checked ->
