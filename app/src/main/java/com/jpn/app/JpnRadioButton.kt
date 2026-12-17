@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.animation.DecelerateInterpolator
 import android.widget.RadioButton
@@ -16,7 +17,10 @@ import android.widget.RadioButton
 class JpnRadioButton(context: Context) : RadioButton(context) {
     init {
         buttonTintList = null
-        buttonDrawable = JpnRadioDrawable(context, false)
+        buttonDrawable = InsetDrawable(
+            JpnRadioDrawable(context, false),
+            (10 * resources.displayMetrics.density).toInt(), 0, 0, 0
+        )
         val d = resources.displayMetrics.density
         setPadding((12*d).toInt(), (10*d).toInt(), (12*d).toInt(), (10*d).toInt())
         minHeight = (48*d).toInt()
@@ -25,7 +29,10 @@ class JpnRadioButton(context: Context) : RadioButton(context) {
 
     internal fun applyJpnStyle(dark: Boolean) {
         buttonTintList = null
-        buttonDrawable = JpnRadioDrawable(context, dark)
+        buttonDrawable = InsetDrawable(
+            JpnRadioDrawable(context, dark),
+            (10 * resources.displayMetrics.density).toInt(), 0, 0, 0
+        )
         val density = resources.displayMetrics.density
         fun px(value: Int) = (value * density).toInt()
         val accent = if (dark) Color.rgb(170,164,224) else Color.rgb(112,106,165)
