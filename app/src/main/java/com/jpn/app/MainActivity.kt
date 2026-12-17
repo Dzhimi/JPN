@@ -1434,6 +1434,35 @@ class MainActivity : Activity() {
             for (i in 0 until array.length()) {
                 array.optJSONObject(i)?.let { nodes.add(JSONObject(it.toString())) }
             }
+
+            // The Activity can be recreated while the VPN service keeps running.
+            // Restore the selected row from persistent state instead of relying
+            // on the Activity-local selectedNodeIndex (which starts at -1).
+            val savedIndex = preferences.getInt(KEY_SELECTED_NODE_INDEX, -1)
+            val activeServerName = if (isVpnRunning()) {
+                preferences.getString("vpn_server_name", null)?.trim().orEmpty()
+            } else {
+                ""
+            }
+            val activeNameMatches = if (activeServerName.isNotBlank()) {
+                nodes.indices.filter { index ->
+                    val nodeName = nodes[index].optString("tag")
+                        .ifBlank { "Сервер ${index + 1}" }
+                    nodeName.equals(activeServerName, ignoreCase = true)
+                }
+            } else {
+                emptyList()
+            }
+
+            selectedNodeIndex = when {
+                activeNameMatches.size == 1 -> activeNameMatches.single()
+                savedIndex in nodes.indices -> savedIndex
+                else -> -1
+            }
+            if (selectedNodeIndex >= 0 && selectedNodeIndex != savedIndex) {
+                preferences.edit().putInt(KEY_SELECTED_NODE_INDEX, selectedNodeIndex).apply()
+            }
+
             renderNodes()
         }
     }
