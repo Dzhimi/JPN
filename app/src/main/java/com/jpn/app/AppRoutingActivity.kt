@@ -160,24 +160,23 @@ class AppRoutingActivity : Activity() {
 
         modeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFF4F5F6.toInt())
-                cornerRadius = dp(14).toFloat()
-            }
         }
-        val excludeMode = RadioButton(this).apply {
+        val excludeMode = JpnRadioButton(this).apply {
             id = 1
             text = "Все приложения через VPN, кроме выбранных"
             textSize = 14f
         }
-        val selectedMode = RadioButton(this).apply {
+        val selectedMode = JpnRadioButton(this).apply {
             id = 2
             text = "Только выбранные приложения через VPN"
             textSize = 14f
         }
-        modeGroup.addView(selectedMode)
-        modeGroup.addView(excludeMode)
+        modeGroup.addView(selectedMode, RadioGroup.LayoutParams(
+            RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(8) })
+        modeGroup.addView(excludeMode, RadioGroup.LayoutParams(
+            RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT
+        ))
         modeGroup.check(
             if (preferences.getString(modeKey, MODE_SELECTED) == MODE_SELECTED) 2 else 1
         )
@@ -227,19 +226,10 @@ class AppRoutingActivity : Activity() {
         setContentView(root)
         JpnTheme.apply(this, root)
 
-        // Keep routing mode labels readable in dark theme, including when
-        // the routing switch is currently off.
-        val modeTextColor = JpnTheme.textPrimary(this)
-        val modeTextColors = android.content.res.ColorStateList(
-            arrayOf(
-                intArrayOf(android.R.attr.state_enabled),
-                intArrayOf(-android.R.attr.state_enabled)
-            ),
-            intArrayOf(modeTextColor, modeTextColor)
-        )
+        // Keep routing mode labels readable in both themes.
         for (i in 0 until modeGroup.childCount) {
-            (modeGroup.getChildAt(i) as? RadioButton)?.apply {
-                setTextColor(modeTextColors)
+            (modeGroup.getChildAt(i) as? JpnRadioButton)?.apply {
+                setTextColor(JpnTheme.textPrimary(this@AppRoutingActivity))
                 isEnabled = true
             }
         }

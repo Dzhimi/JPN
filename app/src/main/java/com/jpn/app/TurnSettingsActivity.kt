@@ -84,20 +84,23 @@ class TurnSettingsActivity : Activity() {
             orientation = RadioGroup.HORIZONTAL
             val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
                 ?: TRANSPORT_LEGACY
-            val legacy = RadioButton(this@TurnSettingsActivity).apply {
+            val legacy = JpnRadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
                 text = "Legacy (DTLS)"
+                textSize = 14f
                 isChecked = savedTransport != TRANSPORT_SRTP
             }
-            val srtp = RadioButton(this@TurnSettingsActivity).apply {
+            val srtp = JpnRadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
                 text = "SRTP"
-                isEnabled = true
+                textSize = 14f
                 isChecked = savedTransport == TRANSPORT_SRTP
             }
             srtpTransportButtonId = srtp.id
-            addView(legacy)
-            addView(srtp)
+            addView(legacy, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            })
+            addView(srtp, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         root.addView(transportModeGroup, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT

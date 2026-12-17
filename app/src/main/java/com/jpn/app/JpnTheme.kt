@@ -102,6 +102,8 @@ object JpnTheme {
             }
             if (v is JpnCheckBox) {
                 v.applyJpnStyle(dark)
+            } else if (v is JpnRadioButton) {
+                v.applyJpnStyle(dark)
             } else if (v is android.widget.CompoundButton && Build.VERSION.SDK_INT >= 21) {
                 v.buttonTintList = ColorStateList.valueOf(if (dark) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt())
             }
