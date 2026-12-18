@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import com.jpn.app.VKCookieStore
+import com.jpn.app.JpnDiagnostics
 import android.content.Intent
 import android.net.VpnService
 import android.service.quicksettings.TileService
@@ -62,7 +63,7 @@ class XrayVpnService : VpnService() {
         }
 
         fun start(context: Context, xrayJson: String, testMode: Boolean = false) {
-            Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms start() called testMode=$testMode configLength=${xrayJson.length}")
+            JpnDiagnostics.record(context, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms start() called testMode=$testMode configLength=${xrayJson.length}")
             val intent = Intent(context, XrayVpnService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_XRAY_JSON, xrayJson)
@@ -129,14 +130,14 @@ class XrayVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         workerHandler = lifecycleHandler()
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms service onCreate; lifecycle worker ready")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms service onCreate; lifecycle worker ready")
     }
 
     override fun onBind(intent: Intent?): IBinder? = super.onBind(intent)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms onStartCommand action=${intent?.action} startId=$startId")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms onStartCommand action=${intent?.action} startId=$startId")
         when (intent?.action) {
             ACTION_CAPTCHA_OPENED -> {
                 updateVpnNotification("Подключено через TURN")
@@ -190,9 +191,9 @@ class XrayVpnService : VpnService() {
                 createNotificationChannel()
                 startForeground(NOTIFICATION_ID, buildNotification())
                 val queuedAt = SystemClock.elapsedRealtime()
-                Log.i("JPN-VPN-DIAG", "t=$queuedAt ms startup task queued startId=$startId")
+                JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=$queuedAt ms startup task queued startId=$startId")
                 workerHandler.post {
-                    Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms startup worker entered queueWait=${SystemClock.elapsedRealtime() - queuedAt}ms startId=$startId")
+                    JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms startup worker entered queueWait=${SystemClock.elapsedRealtime() - queuedAt}ms startId=$startId")
                     testMode = requestedTestMode
                     try {
                         startCoreAndTunnel(config)
@@ -217,11 +218,11 @@ class XrayVpnService : VpnService() {
 
     private fun startCoreAndTunnel(sourceConfig: String) {
         val startupStartedAt = SystemClock.elapsedRealtime()
-        Log.i("JPN-VPN-DIAG", "t=$startupStartedAt ms startCoreAndTunnel begin")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=$startupStartedAt ms startCoreAndTunnel begin")
         val cleanupStartedAt = SystemClock.elapsedRealtime()
-        Log.i("JPN-VPN-DIAG", "t=$cleanupStartedAt ms initial stopCoreAndTunnel begin")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=$cleanupStartedAt ms initial stopCoreAndTunnel begin")
         stopCoreAndTunnel()
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms initial stopCoreAndTunnel end duration=${SystemClock.elapsedRealtime() - cleanupStartedAt}ms")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms initial stopCoreAndTunnel end duration=${SystemClock.elapsedRealtime() - cleanupStartedAt}ms")
         val config = JSONObject(sourceConfig)
         val tunMtu = config.optInt("jpnTunMtu", 1500).coerceIn(1280, 9000)
         val sniffingEnabled = config.optBoolean("jpnSniffingEnabled", true)
@@ -274,10 +275,10 @@ class XrayVpnService : VpnService() {
         }
 
         val establishStartedAt = SystemClock.elapsedRealtime()
-        Log.i("JPN-VPN-DIAG", "t=$establishStartedAt ms Builder.establish begin")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=$establishStartedAt ms Builder.establish begin")
         vpnInterface = builder.establish()
             ?: throw IllegalStateException("Android did not establish the VPN interface")
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms Builder.establish end duration=${SystemClock.elapsedRealtime() - establishStartedAt}ms")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms Builder.establish end duration=${SystemClock.elapsedRealtime() - establishStartedAt}ms")
         if (turnConfig != null && !testMode) {
             turnConfigForRecovery = JSONObject(turnConfig.toString())
             TurnDiagnostics.record(this, "Android VPN/TUN-интерфейс успешно создан")
@@ -341,9 +342,9 @@ class XrayVpnService : VpnService() {
             .put("payload", JSONObject().put("xrayJson", config.toString()))
 
         val runXrayStartedAt = SystemClock.elapsedRealtime()
-        Log.i("JPN-VPN-DIAG", "t=$runXrayStartedAt ms LibXray.runXray begin")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=$runXrayStartedAt ms LibXray.runXray begin")
         val response = JSONObject(LibXray.invoke(request.toString()))
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms LibXray.runXray returned duration=${SystemClock.elapsedRealtime() - runXrayStartedAt}ms")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms LibXray.runXray returned duration=${SystemClock.elapsedRealtime() - runXrayStartedAt}ms")
         if (!response.optBoolean("success", false)) {
             throw IllegalStateException(response.optString("error", "Xray failed to start"))
         }
@@ -360,7 +361,7 @@ class XrayVpnService : VpnService() {
             else -> "VPN подключён"
         }
         publishState(if (turnConfig != null && !testMode) "connecting" else "connected", statusMessage, testMode)
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms startCoreAndTunnel completed total=${SystemClock.elapsedRealtime() - startupStartedAt}ms")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms startCoreAndTunnel completed total=${SystemClock.elapsedRealtime() - startupStartedAt}ms")
     }
 
     private fun startTurnClient(turnConfig: JSONObject, socketProtectionName: String) {
@@ -669,7 +670,7 @@ class XrayVpnService : VpnService() {
 
     private fun stopCoreAndTunnel() {
         val cleanupStartedAt = SystemClock.elapsedRealtime()
-        Log.i("JPN-VPN-DIAG", "t=$cleanupStartedAt ms stopCoreAndTunnel begin coreStarted=$coreStarted turnRunning=${turnProcess != null}")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=$cleanupStartedAt ms stopCoreAndTunnel begin coreStarted=$coreStarted turnRunning=${turnProcess != null}")
         clearCaptchaNotification()
         stopTurnProcess()
 
@@ -696,7 +697,7 @@ class XrayVpnService : VpnService() {
         turnSocketNameForRecovery = null
         runCatching { vpnInterface?.close() }
         vpnInterface = null
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms stopCoreAndTunnel end duration=${SystemClock.elapsedRealtime() - cleanupStartedAt}ms")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms stopCoreAndTunnel end duration=${SystemClock.elapsedRealtime() - cleanupStartedAt}ms")
     }
 
     override fun onRevoke() {
@@ -831,7 +832,7 @@ class XrayVpnService : VpnService() {
     }
 
     private fun publishState(state: String, message: String, isTestMode: Boolean = testMode) {
-        Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms publishState state=$state testMode=$isTestMode")
+        JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms publishState state=$state testMode=$isTestMode")
         if (!isTestMode) {
             getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
                 .edit()
@@ -854,9 +855,9 @@ class XrayVpnService : VpnService() {
                     this,
                     ComponentName(this, com.jpn.app.QuickSettingsTileService::class.java)
                 )
-                Log.i("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms TileService.requestListeningState invoked")
+                JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms TileService.requestListeningState invoked")
             }.onFailure { error ->
-                Log.w("JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms TileService.requestListeningState failed: ${error.message}", error)
+                JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms TileService.requestListeningState failed: ${error.message}", error)
             }
         }
     }
