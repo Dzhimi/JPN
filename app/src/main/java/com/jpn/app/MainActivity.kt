@@ -488,7 +488,6 @@ class MainActivity : Activity() {
         }
 
         vpnButton = ImageButton(this).apply {
-            tag = "jpn-main-vpn-button"
             contentDescription = "Включить или выключить VPN"
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setPadding(dp(43), dp(43), dp(43), dp(43))
