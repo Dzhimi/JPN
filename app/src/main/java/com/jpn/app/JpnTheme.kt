@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -38,31 +39,36 @@ object JpnTheme {
         activity.setTheme(if (isDark(activity)) R.style.JpnDarkTheme else R.style.JpnLightTheme)
     }
 
+    private fun isPrimaryButton(button: Button): Boolean {
+        val label = button.text?.toString()?.trim()?.lowercase().orEmpty()
+        return listOf("сохран", "добав", "обнов", "загруз", "примен", "готов",
+            "продолж", "импорт", "подключ", "провер").any(label::contains)
+    }
+
     fun styleButton(activity: Activity, button: Button) {
         val dark = isDark(activity)
         val density = activity.resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val fill = if (dark) 0xFF272930.toInt() else Color.WHITE
-        val text = if (dark) 0xFFDCE8FF.toInt() else 0xFF123F83.toInt()
-        val stroke = if (dark) 0xFF91A9D0.toInt() else 0xFF7186A8.toInt()
-        val pressedFill = if (dark) 0xFF343A46.toInt() else 0xFFF0F4FA.toInt()
-        val pressedStroke = if (dark) 0xFFB8C9E8.toInt() else 0xFF123F83.toInt()
+        val primary = isPrimaryButton(button)
 
-        fun shape(color: Int, outline: Int) = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            setColor(color)
-            cornerRadius = dp(1000).toFloat()
-            setStroke(dp(1).coerceAtLeast(1), outline)
-        }
-        button.background = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed), shape(pressedFill, pressedStroke))
-            addState(intArrayOf(), shape(fill, stroke))
-        }
-        button.setTextColor(text)
+        button.background = JpnButtonBackgroundDrawable(activity, dark, primary)
+        button.setTextColor(if (primary) Color.WHITE else textPrimary(activity))
         button.isAllCaps = false
         button.stateListAnimator = null
         button.elevation = 0f
-        button.setPadding(dp(18), button.paddingTop, dp(18), button.paddingBottom)
+        button.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        button.setPadding(dp(20), maxOf(button.paddingTop, dp(9)), dp(20), maxOf(button.paddingBottom, dp(9)))
+        button.minHeight = maxOf(button.minHeight, dp(44))
+    }
+
+    private fun styleIconButton(activity: Activity, button: ImageButton) {
+        if (button.tag == "jpn-main-vpn-button") return
+        val dark = isDark(activity)
+        val accent = if (dark) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt()
+        button.background = JpnButtonBackgroundDrawable(activity, dark, primary = false, iconOnly = true)
+        button.imageTintList = ColorStateList.valueOf(accent)
+        button.stateListAnimator = null
+        button.elevation = 0f
     }
 
     fun apply(activity: Activity, root: View) {
@@ -74,7 +80,9 @@ object JpnTheme {
         val border = if (dark) Color.rgb(67,70,81) else Color.rgb(226,227,231)
         root.setBackgroundColor(bg)
         fun walk(v: View) {
-            if (v is Button && v !is android.widget.CompoundButton) {
+            if (v is ImageButton) {
+                styleIconButton(activity, v)
+            } else if (v is Button && v !is android.widget.CompoundButton) {
                 styleButton(activity, v)
             } else if (v is TextView) {
                 val old = v.currentTextColor
