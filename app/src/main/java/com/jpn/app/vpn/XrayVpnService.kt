@@ -4,13 +4,11 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
 import com.jpn.app.VKCookieStore
 import com.jpn.app.JpnDiagnostics
 import android.content.Intent
 import android.net.VpnService
-import android.service.quicksettings.TileService
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -849,17 +847,6 @@ class XrayVpnService : VpnService() {
                 .putExtra(EXTRA_TURN_CONNECTION_LIMIT, getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).getInt("turn_connection_limit", 0))
                 .putExtra(EXTRA_TEST_MODE, isTestMode)
         )
-        if (!isTestMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            runCatching {
-                TileService.requestListeningState(
-                    this,
-                    ComponentName(this, com.jpn.app.QuickSettingsTileService::class.java)
-                )
-                JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms TileService.requestListeningState invoked")
-            }.onFailure { error ->
-                JpnDiagnostics.record(this, "JPN-VPN-DIAG", "t=${SystemClock.elapsedRealtime()}ms TileService.requestListeningState failed: ${error.message}", error)
-            }
-        }
     }
 
     private fun createNotificationChannel() {
