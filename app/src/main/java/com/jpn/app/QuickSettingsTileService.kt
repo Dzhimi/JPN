@@ -1,8 +1,9 @@
 package com.jpn.app
 
-import android.content.ComponentName
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.drawable.Icon
 import android.net.VpnService
@@ -25,11 +26,45 @@ import org.json.JSONObject
  */
 class QuickSettingsTileService : TileService() {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var stateReceiverRegistered = false
+
+    private val stateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == XrayVpnService.ACTION_STATE_CHANGED) {
+                logTile("state broadcast received state=${intent.getStringExtra("state")}")
+                refreshTile()
+            }
+        }
+    }
 
     override fun onStartListening() {
         super.onStartListening()
         logTile("onStartListening")
+        registerStateReceiver()
         refreshTile()
+    }
+
+    override fun onStopListening() {
+        if (stateReceiverRegistered) {
+            unregisterReceiver(stateReceiver)
+            stateReceiverRegistered = false
+            logTile("state receiver unregistered")
+        }
+        super.onStopListening()
+    }
+
+    private fun registerStateReceiver() {
+        if (stateReceiverRegistered) return
+
+        val filter = IntentFilter(XrayVpnService.ACTION_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(stateReceiver, filter)
+        }
+        stateReceiverRegistered = true
+        logTile("state receiver registered")
     }
 
     override fun onClick() {
@@ -132,7 +167,6 @@ class QuickSettingsTileService : TileService() {
                 .putString(KEY_VPN_STATE, "disconnecting")
                 .putString("vpn_message", "Отключение…")
                 .apply()
-            requestTileRefresh(context)
             XrayVpnService.stop(context)
         }
 
@@ -199,7 +233,6 @@ class QuickSettingsTileService : TileService() {
                     JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms XrayVpnService.start begin")
                     XrayVpnService.start(context, config)
                     JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms XrayVpnService.start returned")
-                    requestTileRefresh(context)
                 } catch (error: Exception) {
                     JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms startup failed after ${SystemClock.elapsedRealtime() - startupStartedAt}ms: ${error.javaClass.simpleName}: ${error.message}", error)
                     preferences.edit()
@@ -207,7 +240,6 @@ class QuickSettingsTileService : TileService() {
                         .putString("vpn_message", error.message ?: "Не удалось запустить VPN")
                         .apply()
                     Handler(Looper.getMainLooper()).post {
-                        requestTileRefresh(context)
                         Toast.makeText(context, error.message ?: "Не удалось запустить VPN", Toast.LENGTH_LONG).show()
                     }
                 }
@@ -275,14 +307,5 @@ class QuickSettingsTileService : TileService() {
             response.opt("data") == true
         }.getOrDefault(false)
 
-        private fun requestTileRefresh(context: Context) {
-            val requestedAt = SystemClock.elapsedRealtime()
-            runCatching {
-                TileService.requestListeningState(context, ComponentName(context, QuickSettingsTileService::class.java))
-                JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms requestListeningState invoked duration=${SystemClock.elapsedRealtime() - requestedAt}ms")
-            }.onFailure { error ->
-                JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms requestListeningState failed: ${error.message}", error)
-            }
-        }
     }
 }
