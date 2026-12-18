@@ -53,6 +53,7 @@ class AppRoutingActivity : Activity() {
     private val selectedPackages = linkedSetOf<String>()
     private var apps: List<AppEntry> = emptyList()
     private lateinit var appList: LinearLayout
+    private lateinit var screenScroll: ScrollView
     private lateinit var searchInput: EditText
     private lateinit var selectedCount: TextView
     private lateinit var modeGroup: RadioGroup
@@ -205,13 +206,11 @@ class AppRoutingActivity : Activity() {
         }
         root.addView(selectedCount)
 
-        val scroll = ScrollView(this)
         appList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        scroll.addView(appList)
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        root.addView(appList, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
         val note = TextView(this).apply {
@@ -222,7 +221,12 @@ class AppRoutingActivity : Activity() {
             setPadding(dp(4), dp(10), dp(4), dp(4))
         }
         root.addView(note)
-        setContentView(root)
+        screenScroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+        }
+        screenScroll.addView(root)
+        setContentView(screenScroll)
         JpnTheme.apply(this, root)
 
         // Keep routing mode labels readable in both themes.
@@ -230,6 +234,14 @@ class AppRoutingActivity : Activity() {
             (modeGroup.getChildAt(i) as? JpnRadioButton)?.apply {
                 setTextColor(JpnTheme.textPrimary(this@AppRoutingActivity))
                 isEnabled = true
+            }
+        }
+
+        searchInput.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                screenScroll.post {
+                    screenScroll.smoothScrollTo(0, searchInput.top)
+                }
             }
         }
 
