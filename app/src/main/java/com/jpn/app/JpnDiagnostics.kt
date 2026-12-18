@@ -16,8 +16,9 @@ object JpnDiagnostics {
     private const val MAX_BYTES = 256 * 1024L
     private val lock = Any()
 
-    fun record(context: Context, tag: String, message: String) {
-        val safeMessage = redact(message).take(2000)
+    fun record(context: Context, tag: String, message: String, error: Throwable? = null) {
+        if (error == null) Log.i(tag, message) else Log.w(tag, message, error)
+        val safeMessage = redact(message + (error?.let { " [${it.javaClass.simpleName}]" } ?: "")).take(2000)
         synchronized(lock) {
             runCatching {
                 val file = File(context.filesDir, FILE_NAME)
