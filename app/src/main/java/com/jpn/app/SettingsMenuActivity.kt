@@ -18,8 +18,6 @@ import android.widget.TextView
 
 class SettingsMenuActivity : Activity() {
     private var renderedDark: Boolean? = null
-    private var pendingDiagnosticsExport: String? = null
-    private val diagnosticsExportRequestCode = 8421
     private var easterEggTapCount = 0
     private var lastEasterEggTap = 0L
     private var easterEggContainer: FrameLayout? = null
@@ -106,10 +104,6 @@ class SettingsMenuActivity : Activity() {
         addSubItem(generalItems, "Автообновление", textColor, secondaryColor) {
             startActivity(Intent(this, AutoUpdateMenuActivity::class.java))
         }
-        addDivider(generalItems, borderColor)
-        addSubItem(generalItems, "Экспорт диагностики VPN", textColor, secondaryColor) {
-            startDiagnosticsExport()
-        }
 
         content.addView(sectionTitle("Настройки TURN режима", textColor).apply {
             setPadding(0, dp(18), 0, dp(10))
@@ -157,40 +151,6 @@ class SettingsMenuActivity : Activity() {
         }
         setContentView(scroll)
         JpnTheme.apply(this, scroll)
-    }
-
-    private fun startDiagnosticsExport() {
-        pendingDiagnosticsExport = JpnDiagnostics.buildExportText(this)
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TITLE, "jpn-diagnostics.txt")
-        }
-        runCatching {
-            startActivityForResult(intent, diagnosticsExportRequestCode)
-        }.onFailure {
-            pendingDiagnosticsExport = null
-            android.widget.Toast.makeText(this, "Не удалось открыть сохранение файла", android.widget.Toast.LENGTH_LONG).show()
-        }
-    }
-
-    @Deprecated("Deprecated in Android, retained for compatibility with the document picker result")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != diagnosticsExportRequestCode) return
-        val content = pendingDiagnosticsExport
-        pendingDiagnosticsExport = null
-        val uri = data?.data
-        if (resultCode != RESULT_OK || uri == null || content == null) return
-        runCatching {
-            val output = contentResolver.openOutputStream(uri)
-                ?: throw IllegalStateException("Не удалось открыть файл для записи")
-            output.use { it.write(content.toByteArray(Charsets.UTF_8)) }
-        }.onSuccess {
-            android.widget.Toast.makeText(this, "Журнал диагностики сохранён", android.widget.Toast.LENGTH_LONG).show()
-        }.onFailure {
-            android.widget.Toast.makeText(this, "Не удалось сохранить журнал диагностики", android.widget.Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun handleEasterEggTap(content: LinearLayout) {
