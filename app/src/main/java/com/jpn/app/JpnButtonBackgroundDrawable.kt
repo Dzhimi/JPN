@@ -21,7 +21,7 @@ internal class JpnButtonBackgroundDrawable(
     private fun dp(value: Float) = value * density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
-    private val accent = if (dark) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt()
+    private val accent = if (dark) 0xFF7568C8.toInt() else 0xFF706AA5.toInt()
     private val base = if (dark) 0xFF272930.toInt() else Color.WHITE
     private val border = if (dark) 0xFFAAA4E0.toInt() else 0xFF9B94D0.toInt()
     private var pressProgress = 0f
@@ -41,7 +41,7 @@ internal class JpnButtonBackgroundDrawable(
         rect.set(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat())
         val radius = if (iconOnly) dp(12f) else rect.height() / 2f
         val pressedColor = if (primary) {
-            if (dark) 0xFF8F88CF.toInt() else 0xFF5E588F.toInt()
+            if (dark) 0xFF6558B2.toInt() else 0xFF5E588F.toInt()
         } else {
             if (dark) 0xFF3B3D49.toInt() else 0xFFF0EFF8.toInt()
         }
