@@ -4,7 +4,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ "jpn-1.4", "jpn-1.4-heartbeat-30s", "jpn-1.5.0" ]
+    branches: [ "jpn-1.4", "jpn-1.4-heartbeat-30s", "jpn-1.5.0", "1.5.1" ]
   workflow_dispatch: # Manual build for the selected JPN branch
 
 permissions:
