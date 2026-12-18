@@ -10,7 +10,6 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -31,7 +30,6 @@ class QuickSettingsTileService : TileService() {
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == XrayVpnService.ACTION_STATE_CHANGED) {
-                logTile("state broadcast received state=${intent.getStringExtra("state")}")
                 refreshTile()
             }
         }
@@ -39,7 +37,6 @@ class QuickSettingsTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
-        logTile("onStartListening")
         registerStateReceiver()
         refreshTile()
     }
@@ -48,7 +45,6 @@ class QuickSettingsTileService : TileService() {
         if (stateReceiverRegistered) {
             unregisterReceiver(stateReceiver)
             stateReceiverRegistered = false
-            logTile("state receiver unregistered")
         }
         super.onStopListening()
     }
@@ -64,24 +60,19 @@ class QuickSettingsTileService : TileService() {
             registerReceiver(stateReceiver, filter)
         }
         stateReceiverRegistered = true
-        logTile("state receiver registered")
     }
 
     override fun onClick() {
         super.onClick()
         val preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
         val state = preferences.getString(KEY_VPN_STATE, "disconnected")
-        logTile("onClick state=$state")
         if (state == "connected" || state == "connecting") {
             stopVpnFromTile(preferences)
             return
         }
 
         Thread {
-            val checkStartedAt = SystemClock.elapsedRealtime()
-            logTile("onClick background: isXrayRunning begin")
             val xrayRunning = isXrayRunning()
-            logTile("onClick background: isXrayRunning end running=$xrayRunning duration=${SystemClock.elapsedRealtime() - checkStartedAt}ms")
             if (xrayRunning) {
                 mainHandler.post { stopVpnFromTile(preferences) }
             } else {
@@ -107,7 +98,6 @@ class QuickSettingsTileService : TileService() {
 
     private fun refreshTile() {
         val tile = qsTile ?: run {
-            logTile("refreshTile skipped: qsTile=null")
             return
         }
         val preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -138,13 +128,7 @@ class QuickSettingsTileService : TileService() {
             }
         }
         tile.updateTile()
-        logTile("refreshTile updated state=$state connected=$connected connecting=$connecting server=$serverName")
     }
-
-    private fun logTile(message: String) {
-        JpnDiagnostics.record(this, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms $message")
-    }
-
     companion object {
         private const val PREFS = "jpn_settings"
         private const val KEY_VPN_STATE = "vpn_state"
@@ -172,20 +156,13 @@ class QuickSettingsTileService : TileService() {
 
         private fun startVpnInBackground(context: Context) {
             Thread {
-                val startupStartedAt = SystemClock.elapsedRealtime()
-                JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=$startupStartedAt ms startVpnInBackground begin")
                 val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 try {
-                    val stateCheckStartedAt = SystemClock.elapsedRealtime()
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=$stateCheckStartedAt ms background isXrayRunning begin")
                     val alreadyRunning = isXrayRunning()
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms background isXrayRunning end running=$alreadyRunning duration=${SystemClock.elapsedRealtime() - stateCheckStartedAt}ms")
                     if (alreadyRunning) return@Thread
-                    val nodesReadStartedAt = SystemClock.elapsedRealtime()
                     val savedNodes = preferences.getString("saved_nodes_json", null)
                         ?: throw IllegalStateException("Сначала добавь сервер в JPN")
                     val nodes = JSONArray(savedNodes)
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms saved nodes loaded count=${nodes.length()} duration=${SystemClock.elapsedRealtime() - nodesReadStartedAt}ms")
                     if (nodes.length() == 0) throw IllegalStateException("В JPN нет сохранённых серверов")
 
                     var selectedIndex = preferences.getInt("selected_node_index", -1)
@@ -199,8 +176,6 @@ class QuickSettingsTileService : TileService() {
                     preferences.edit().putString("vpn_server_name", serverName).apply()
                     val rawShareLink = outbound.optString("jpnRawShareLink")
                     if (rawShareLink.isNotBlank()) {
-                        val conversionStartedAt = SystemClock.elapsedRealtime()
-                        JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=$conversionStartedAt ms share-link conversion begin")
                         val parsedResponse = JSONObject(
                             LibXray.invoke(
                                 JSONObject()
@@ -218,23 +193,14 @@ class QuickSettingsTileService : TileService() {
                             throw IllegalStateException("Xray не вернул конфигурацию сервера")
                         }
                         outbound = JSONObject(parsedOutbounds.getJSONObject(0).toString())
-                        JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms share-link conversion end duration=${SystemClock.elapsedRealtime() - conversionStartedAt}ms")
                     }
-
-                    val configStartedAt = SystemClock.elapsedRealtime()
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=$configStartedAt ms buildXrayConfig begin")
                     val config = buildXrayConfig(context, outbound, preferences)
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms buildXrayConfig end duration=${SystemClock.elapsedRealtime() - configStartedAt}ms")
                     preferences.edit()
                         .putString(KEY_VPN_STATE, "connecting")
                         .putString("vpn_message", "Подключение…")
                         .apply()
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms vpn_state=connecting saved totalPreparation=${SystemClock.elapsedRealtime() - startupStartedAt}ms")
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms XrayVpnService.start begin")
                     XrayVpnService.start(context, config)
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms XrayVpnService.start returned")
                 } catch (error: Exception) {
-                    JpnDiagnostics.record(context, "JPN-TILE-DIAG", "t=${SystemClock.elapsedRealtime()}ms startup failed after ${SystemClock.elapsedRealtime() - startupStartedAt}ms: ${error.javaClass.simpleName}: ${error.message}", error)
                     preferences.edit()
                         .putString(KEY_VPN_STATE, "error")
                         .putString("vpn_message", error.message ?: "Не удалось запустить VPN")
