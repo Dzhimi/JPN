@@ -42,7 +42,7 @@ object JpnTheme {
     private fun isPrimaryButton(button: Button): Boolean {
         val label = button.text?.toString()?.trim()?.lowercase().orEmpty()
         return listOf("сохран", "добав", "обнов", "загруз", "примен", "готов",
-            "продолж", "импорт", "подключ", "провер").any(label::contains)
+            "продолж", "импорт", "подключ", "провер").any { label.contains(it) }
     }
 
     fun styleButton(activity: Activity, button: Button) {
