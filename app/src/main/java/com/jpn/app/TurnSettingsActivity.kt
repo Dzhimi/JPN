@@ -148,7 +148,6 @@ class TurnSettingsActivity : Activity() {
     private fun showVkLoginRequired() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             setPadding(dp(18), dp(12), dp(18), dp(20))
         }
         root.setOnApplyWindowInsetsListener { view, insets ->
@@ -157,7 +156,29 @@ class TurnSettingsActivity : Activity() {
             insets
         }
 
-        root.addView(TextView(this).apply {
+        val backButton = TextView(this).apply {
+            text = "‹   Назад"
+            textSize = 18f
+            setTextColor(0xFF514B83.toInt())
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { finish() }
+        }
+        root.addView(backButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        val centerArea = FrameLayout(this)
+        root.addView(centerArea, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        val centerContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        centerContent.addView(TextView(this).apply {
             text = "Нет активной сессии VK"
             textSize = 16f
             gravity = Gravity.CENTER
@@ -166,7 +187,7 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        root.addView(Button(this).apply {
+        centerContent.addView(Button(this).apply {
             text = "Войти через VK"
             setOnClickListener {
                 startActivityForResult(
@@ -178,14 +199,13 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(18) })
 
-        root.addView(TextView(this).apply {
-            text = "‹   Назад"
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(18), dp(8), dp(8))
-            setOnClickListener { finish() }
-        })
+        centerArea.addView(centerContent, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ))
+
         setContentView(root)
+        root.requestApplyInsets()
         JpnTheme.apply(this, root)
     }
 
