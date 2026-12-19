@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -24,6 +25,11 @@ class TurnSettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         JpnTheme.applyBeforeCreate(this)
+
+        if (!VKCookieStore.hasSavedCookie(this)) {
+            showVkLoginRequired()
+            return
+        }
 
         val prefs = getSharedPreferences("jpn_settings", MODE_PRIVATE)
         val root = LinearLayout(this).apply {
@@ -139,6 +145,59 @@ class TurnSettingsActivity : Activity() {
         JpnTheme.apply(this, scroll)
     }
 
+    private fun showVkLoginRequired() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(12), dp(18), dp(20))
+        }
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(dp(18), dp(12) + insets.systemWindowInsetTop,
+                dp(18), dp(20) + insets.systemWindowInsetBottom)
+            insets
+        }
+
+        root.addView(TextView(this).apply {
+            text = "Нет активной сессии VK"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        root.addView(Button(this).apply {
+            text = "Войти через VK"
+            setOnClickListener {
+                startActivityForResult(
+                    Intent(this@TurnSettingsActivity, VKAuthActivity::class.java),
+                    REQUEST_VK_AUTH
+                )
+            }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(18) })
+
+        root.addView(TextView(this).apply {
+            text = "‹   Назад"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(18), dp(8), dp(8))
+            setOnClickListener { finish() }
+        })
+        setContentView(root)
+        JpnTheme.apply(this, root)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_VK_AUTH && resultCode == RESULT_OK &&
+            VKCookieStore.hasSavedCookie(this)) {
+            recreate()
+        }
+    }
+
     private fun handleDiagnosticsTap(prefs: android.content.SharedPreferences) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastDiagnosticsTap > 2500L) diagnosticsTapCount = 0
@@ -157,6 +216,7 @@ class TurnSettingsActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val REQUEST_VK_AUTH = 7102
         const val KEY_ENABLED = "turn_enabled"
         const val KEY_PEER = "turn_peer"
         const val KEY_VK_LINK = "turn_vk_link"
