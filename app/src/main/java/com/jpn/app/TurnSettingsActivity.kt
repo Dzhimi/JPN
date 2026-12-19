@@ -81,8 +81,8 @@ class TurnSettingsActivity : Activity() {
         })
         transportModeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_LEGACY)
-                ?: TRANSPORT_LEGACY
+            val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_SRTP)
+                ?: TRANSPORT_SRTP
             val legacy = JpnRadioButton(this@TurnSettingsActivity).apply {
                 id = View.generateViewId()
                 text = "Legacy (DTLS)"

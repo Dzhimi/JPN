@@ -361,7 +361,7 @@ class XrayVpnService : VpnService() {
         val selectedTransport = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
             .getString(
                 com.jpn.app.TurnSettingsActivity.KEY_TRANSPORT_MODE,
-                com.jpn.app.TurnSettingsActivity.TRANSPORT_LEGACY
+                com.jpn.app.TurnSettingsActivity.TRANSPORT_SRTP
             )
         val useSrtp = selectedTransport == com.jpn.app.TurnSettingsActivity.TRANSPORT_SRTP
         if (peer.isBlank() || vkLinks.isEmpty()) {
