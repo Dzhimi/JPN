@@ -38,8 +38,21 @@ class TurnSettingsActivity : Activity() {
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
         }
+
+        val backButton = TextView(this).apply {
+            text = "‹   Назад"
+            textSize = 18f
+            setTextColor(0xFF514B83.toInt())
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { finish() }
+        }
+        header.addView(backButton, LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+        ))
 
         val moreButton = TextView(this).apply {
             text = "⋯"
