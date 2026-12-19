@@ -31,6 +31,14 @@ class TurnSettingsActivity : Activity() {
         JpnTheme.applyBeforeCreate(this)
 
         val prefs = getSharedPreferences("jpn_settings", MODE_PRIVATE)
+
+        // Требуем вход в VK до открытия настроек ссылки, только если авторизация включена.
+        if (prefs.getBoolean(KEY_VK_COOKIE_AUTH, true) &&
+            !VKCookieStore.hasSavedCookie(this)
+        ) {
+            showVkLoginRequired()
+            return
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(20))
