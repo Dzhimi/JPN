@@ -133,7 +133,7 @@ class TurnSettingsActivity : Activity() {
         }
         root.addView(vkAuthStatus)
         vkAuthSwitch = JpnSwitch(this).apply {
-            isChecked = prefs.getBoolean(KEY_VK_COOKIE_AUTH, false)
+            isChecked = prefs.getBoolean(KEY_VK_COOKIE_AUTH, true)
             contentDescription = "Использовать авторизацию аккаунта VK"
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(KEY_VK_COOKIE_AUTH, checked).apply()
@@ -169,7 +169,7 @@ class TurnSettingsActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
             hint = "Например, 10"
-            setText(prefs.getString(KEY_THREADS, "40") ?: "40")
+            setText(prefs.getString(KEY_THREADS, "20") ?: "20")
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         root.addView(threadsInput, LinearLayout.LayoutParams(
@@ -245,7 +245,7 @@ class TurnSettingsActivity : Activity() {
     private fun updateVkAuthStatus() {
         if (!::vkAuthStatus.isInitialized) return
         val enabled = getSharedPreferences("jpn_settings", MODE_PRIVATE)
-            .getBoolean(KEY_VK_COOKIE_AUTH, false)
+            .getBoolean(KEY_VK_COOKIE_AUTH, true)
         val saved = VKCookieStore.hasSavedCookie(this)
         vkAuthStatus.text = when {
             enabled && saved -> "Авторизация VK включена. Сессия зашифрована на устройстве."
