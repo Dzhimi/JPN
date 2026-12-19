@@ -9,6 +9,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
@@ -37,16 +38,8 @@ class TurnSettingsActivity : Activity() {
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
         }
-        header.addView(TextView(this).apply {
-            text = "Ссылка VK Call"
-            textSize = 22f
-            setPadding(0, dp(8), 0, dp(8))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { handleDiagnosticsTap(prefs) }
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         val moreButton = TextView(this).apply {
             text = "⋯"
@@ -73,6 +66,28 @@ class TurnSettingsActivity : Activity() {
         header.addView(moreButton)
         root.addView(header)
 
+        val centerArea = FrameLayout(this)
+        root.addView(centerArea, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        val centerContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+
+        centerContent.addView(TextView(this).apply {
+            text = "Ссылка VK Call"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(12))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { handleDiagnosticsTap(prefs) }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
         val linkInput = EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -94,8 +109,13 @@ class TurnSettingsActivity : Activity() {
                 }
             })
         }
-        root.addView(linkInput, LinearLayout.LayoutParams(
+        centerContent.addView(linkInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        centerArea.addView(centerContent, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
         ))
 
         val scroll = ScrollView(this).apply {
