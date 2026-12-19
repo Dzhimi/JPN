@@ -21,6 +21,8 @@ class TurnSettingsActivity : Activity() {
     private lateinit var threadsInput: EditText
     private lateinit var vkAuthStatus: TextView
     private lateinit var vkAuthSwitch: JpnSwitch
+    private lateinit var transportModeGroup: RadioGroup
+    private var srtpTransportButtonId = View.NO_ID
     private var diagnosticsTapCount = 0
     private var lastDiagnosticsTap = 0L
 
@@ -85,7 +87,9 @@ class TurnSettingsActivity : Activity() {
         }
         root.addView(vkLinkInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))        val settingsContainer = LinearLayout(this).apply {
+        ))
+
+        val settingsContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
@@ -107,7 +111,7 @@ class TurnSettingsActivity : Activity() {
             textSize = 14f
             setPadding(0, dp(8), 0, dp(5))
         })
-        val transportModeGroup = RadioGroup(this).apply {
+        transportModeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
             val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_SRTP)
                 ?: TRANSPORT_SRTP
@@ -126,6 +130,7 @@ class TurnSettingsActivity : Activity() {
             addView(legacy, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(8)
             })
+            srtpTransportButtonId = srtp.id
             addView(srtp, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         settingsContainer.addView(transportModeGroup, LinearLayout.LayoutParams(
@@ -281,7 +286,7 @@ class TurnSettingsActivity : Activity() {
             threadsInput.error = "Укажи число от 1 до 64"
             return
         }
-        val selectedTransport = if (transportModeGroup.checkedRadioButtonId == transportModeGroup.getChildAt(1).id) {
+        val selectedTransport = if (transportModeGroup.checkedRadioButtonId == srtpTransportButtonId) {
             TRANSPORT_SRTP
         } else {
             TRANSPORT_LEGACY
