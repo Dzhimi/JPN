@@ -19,7 +19,6 @@ class TurnSettingsActivity : Activity() {
 
     private lateinit var vkLinkInput: EditText
     private lateinit var threadsInput: EditText
-    private lateinit var vkAuthStatus: TextView
     private lateinit var vkAuthSwitch: JpnSwitch
     private lateinit var transportModeGroup: RadioGroup
     private var srtpTransportButtonId = View.NO_ID
@@ -146,22 +145,11 @@ class TurnSettingsActivity : Activity() {
         settingsContainer.addView(transportModeGroup, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        settingsContainer.addView(TextView(this).apply {
-            text = "SRTP требует сервер, запущенный с параметром -srtp. PING/PONG используется только в Legacy."
-            textSize = 12f
-            setPadding(0, dp(2), 0, dp(6))
-        })
-        vkAuthStatus = TextView(this).apply {
-            textSize = 13f
-            setPadding(0, dp(8), 0, dp(4))
-        }
-        settingsContainer.addView(vkAuthStatus)
         vkAuthSwitch = JpnSwitch(this).apply {
             isChecked = prefs.getBoolean(KEY_VK_COOKIE_AUTH, true)
             contentDescription = "Использовать авторизацию аккаунта VK"
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(KEY_VK_COOKIE_AUTH, checked).apply()
-                updateVkAuthStatus()
             }
         }
         settingsContainer.addView(LinearLayout(this).apply {
@@ -216,11 +204,6 @@ class TurnSettingsActivity : Activity() {
         JpnTheme.apply(this, scroll)
     }
 
-    override fun onResume() {
-        super.onResume()
-        updateVkAuthStatus()
-    }
-
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -268,19 +251,6 @@ class TurnSettingsActivity : Activity() {
 
         setContentView(root)
         JpnTheme.apply(this, root)
-    }
-
-    private fun updateVkAuthStatus() {
-        if (!::vkAuthStatus.isInitialized) return
-        val enabled = getSharedPreferences("jpn_settings", MODE_PRIVATE)
-            .getBoolean(KEY_VK_COOKIE_AUTH, true)
-        val saved = VKCookieStore.hasSavedCookie(this)
-        vkAuthStatus.text = when {
-            enabled && saved -> "Авторизация VK включена. Сессия зашифрована на устройстве."
-            enabled -> "Авторизация VK включена, но сначала нужно войти в аккаунт."
-            saved -> "Сессия VK сохранена, но сейчас используется анонимный режим."
-            else -> "Сейчас используется анонимный режим VK."
-        }
     }
 
     private fun saveSettings() {
