@@ -21,8 +21,6 @@ class TurnSettingsActivity : Activity() {
     private lateinit var threadsInput: EditText
     private lateinit var vkAuthStatus: TextView
     private lateinit var vkAuthSwitch: JpnSwitch
-    private lateinit var transportModeGroup: RadioGroup
-    private var srtpTransportButtonId = View.NO_ID
     private var diagnosticsTapCount = 0
     private var lastDiagnosticsTap = 0L
 
@@ -31,10 +29,6 @@ class TurnSettingsActivity : Activity() {
         JpnTheme.applyBeforeCreate(this)
 
         val prefs = getSharedPreferences("jpn_settings", MODE_PRIVATE)
-        if (!VKCookieStore.hasSavedCookie(this)) {
-            showVkLoginRequired()
-            return
-        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(20))
@@ -56,6 +50,7 @@ class TurnSettingsActivity : Activity() {
         root.addView(TextView(this).apply {
             text = "Ссылка VK Call"
             textSize = 22f
+            gravity = android.view.Gravity.CENTER
             setPadding(0, 0, 0, dp(14))
             isClickable = true
             isFocusable = true
@@ -75,41 +70,6 @@ class TurnSettingsActivity : Activity() {
         })
 
         root.addView(TextView(this).apply {
-            text = "Транспорт TURN"
-            textSize = 14f
-            setPadding(0, dp(8), 0, dp(5))
-        })
-        transportModeGroup = RadioGroup(this).apply {
-            orientation = RadioGroup.HORIZONTAL
-            val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_SRTP)
-                ?: TRANSPORT_SRTP
-            val legacy = JpnRadioButton(this@TurnSettingsActivity).apply {
-                id = View.generateViewId()
-                text = "Legacy (DTLS)"
-                textSize = 14f
-                isChecked = savedTransport != TRANSPORT_SRTP
-            }
-            val srtp = JpnRadioButton(this@TurnSettingsActivity).apply {
-                id = View.generateViewId()
-                text = "SRTP"
-                textSize = 14f
-                isChecked = savedTransport == TRANSPORT_SRTP
-            }
-            srtpTransportButtonId = srtp.id
-            addView(legacy, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(8)
-            })
-            addView(srtp, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f))
-        }
-        root.addView(transportModeGroup, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-        root.addView(TextView(this).apply {
-            text = "SRTP требует сервер, запущенный с параметром -srtp. PING/PONG используется только в Legacy."
-            textSize = 12f
-            setPadding(0, dp(2), 0, dp(6))
-        })
-        root.addView(TextView(this).apply {
             text = "Ссылка VK Call"
             textSize = 14f
             setPadding(0, dp(8), 0, dp(5))
@@ -125,13 +85,62 @@ class TurnSettingsActivity : Activity() {
         }
         root.addView(vkLinkInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))        val settingsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val settingsDropdown = TextView(this).apply {
+            text = "Дополнительные настройки  ▾"
+            textSize = 16f
+            setPadding(dp(4), dp(16), dp(4), dp(12))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val expanded = settingsContainer.visibility != View.VISIBLE
+                settingsContainer.visibility = if (expanded) View.VISIBLE else View.GONE
+                text = if (expanded) "Дополнительные настройки  ▴" else "Дополнительные настройки  ▾"
+            }
+        }
+        root.addView(settingsDropdown, matchWidth())
+        settingsContainer.addView(TextView(this).apply {
+            text = "Транспорт TURN"
+            textSize = 14f
+            setPadding(0, dp(8), 0, dp(5))
+        })
+        val transportModeGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            val savedTransport = prefs.getString(KEY_TRANSPORT_MODE, TRANSPORT_SRTP)
+                ?: TRANSPORT_SRTP
+            val legacy = JpnRadioButton(this@TurnSettingsActivity).apply {
+                id = View.generateViewId()
+                text = "Legacy (DTLS)"
+                textSize = 14f
+                isChecked = savedTransport != TRANSPORT_SRTP
+            }
+            val srtp = JpnRadioButton(this@TurnSettingsActivity).apply {
+                id = View.generateViewId()
+                text = "SRTP"
+                textSize = 14f
+                isChecked = savedTransport == TRANSPORT_SRTP
+            }
+            addView(legacy, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            })
+            addView(srtp, RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        settingsContainer.addView(transportModeGroup, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-
+        settingsContainer.addView(TextView(this).apply {
+            text = "SRTP требует сервер, запущенный с параметром -srtp. PING/PONG используется только в Legacy."
+            textSize = 12f
+            setPadding(0, dp(2), 0, dp(6))
+        })
         vkAuthStatus = TextView(this).apply {
             textSize = 13f
             setPadding(0, dp(8), 0, dp(4))
         }
-        root.addView(vkAuthStatus)
+        settingsContainer.addView(vkAuthStatus)
         vkAuthSwitch = JpnSwitch(this).apply {
             isChecked = prefs.getBoolean(KEY_VK_COOKIE_AUTH, true)
             contentDescription = "Использовать авторизацию аккаунта VK"
@@ -140,7 +149,7 @@ class TurnSettingsActivity : Activity() {
                 updateVkAuthStatus()
             }
         }
-        root.addView(LinearLayout(this).apply {
+        settingsContainer.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             addView(TextView(this@TurnSettingsActivity).apply {
@@ -151,7 +160,7 @@ class TurnSettingsActivity : Activity() {
         }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        root.addView(Button(this).apply {
+        settingsContainer.addView(Button(this).apply {
             text = "Войти через VK"
             setOnClickListener {
                 startActivity(Intent(this@TurnSettingsActivity, VKAuthActivity::class.java))
@@ -160,7 +169,7 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        root.addView(TextView(this).apply {
+        settingsContainer.addView(TextView(this).apply {
             text = "Общее количество подключений"
             textSize = 14f
             setPadding(0, dp(14), 0, dp(5))
@@ -172,9 +181,11 @@ class TurnSettingsActivity : Activity() {
             setText(prefs.getString(KEY_THREADS, "20") ?: "20")
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        root.addView(threadsInput, LinearLayout.LayoutParams(
+        settingsContainer.addView(threadsInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+
+        root.addView(settingsContainer, matchWidth())
 
         root.addView(Button(this).apply {
             text = "Сохранить"
@@ -270,7 +281,7 @@ class TurnSettingsActivity : Activity() {
             threadsInput.error = "Укажи число от 1 до 64"
             return
         }
-        val selectedTransport = if (transportModeGroup.checkedRadioButtonId == srtpTransportButtonId) {
+        val selectedTransport = if (transportModeGroup.checkedRadioButtonId == transportModeGroup.getChildAt(1).id) {
             TRANSPORT_SRTP
         } else {
             TRANSPORT_LEGACY
