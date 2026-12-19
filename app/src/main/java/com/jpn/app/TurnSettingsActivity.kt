@@ -105,7 +105,9 @@ class TurnSettingsActivity : Activity() {
                 text = if (expanded) "Дополнительные настройки  ▴" else "Дополнительные настройки  ▾"
             }
         }
-        root.addView(settingsDropdown, matchWidth())
+        root.addView(settingsDropdown, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
         settingsContainer.addView(TextView(this).apply {
             text = "Транспорт TURN"
             textSize = 14f
@@ -190,7 +192,9 @@ class TurnSettingsActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        root.addView(settingsContainer, matchWidth())
+        root.addView(settingsContainer, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
 
         root.addView(Button(this).apply {
             text = "Сохранить"
