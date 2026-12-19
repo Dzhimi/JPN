@@ -1956,7 +1956,7 @@ class MainActivity : Activity() {
             if (vkLinks.isEmpty()) {
                 throw IllegalArgumentException("Чтобы заработало, добавь хотя бы одну ссылку VK Call")
             }
-            val vkCookieAuth = turnPrefs.getBoolean(TurnSettingsActivity.KEY_VK_COOKIE_AUTH, false)
+            val vkCookieAuth = turnPrefs.getBoolean(TurnSettingsActivity.KEY_VK_COOKIE_AUTH, true)
             if (vkCookieAuth && !VKCookieStore.hasSavedCookie(this)) {
                 throw IllegalArgumentException("Для авторизации VK сначала войди в аккаунт в настройках TURN")
             }
@@ -1964,7 +1964,7 @@ class MainActivity : Activity() {
             val localPort = turnPrefs.getString(TurnSettingsActivity.KEY_LOCAL_PORT, "9000")
                 ?.toIntOrNull()?.takeIf { it in 1024..65535 }
                 ?: throw IllegalArgumentException("Некорректный локальный UDP-порт TURN")
-            val threads = turnPrefs.getString(TurnSettingsActivity.KEY_THREADS, "40")
+            val threads = turnPrefs.getString(TurnSettingsActivity.KEY_THREADS, "20")
                 ?.toIntOrNull()?.takeIf { it in 1..64 }
                 ?: throw IllegalArgumentException("Проверь количество потоков TURN")
             val streamsPerCredential = 10
