@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.Rect
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -234,6 +235,23 @@ class AppRoutingActivity : Activity() {
             (modeGroup.getChildAt(i) as? JpnRadioButton)?.apply {
                 setTextColor(JpnTheme.textPrimary(this@AppRoutingActivity))
                 isEnabled = true
+            }
+        }
+
+        var searchFieldAligned = false
+        screenScroll.viewTreeObserver.addOnGlobalLayoutListener {
+            val visibleFrame = Rect()
+            screenScroll.getWindowVisibleDisplayFrame(visibleFrame)
+            val keyboardHeight = screenScroll.rootView.height - visibleFrame.bottom
+            val keyboardVisible = keyboardHeight > dp(150)
+
+            if (keyboardVisible && searchInput.hasFocus() && !searchFieldAligned) {
+                searchFieldAligned = true
+                screenScroll.post {
+                    screenScroll.smoothScrollTo(0, searchInput.top)
+                }
+            } else if (!keyboardVisible) {
+                searchFieldAligned = false
             }
         }
 
