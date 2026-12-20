@@ -107,7 +107,7 @@ class QuickSettingsTileService : TileService() {
         val disconnecting = state == "disconnecting"
         val serverName = preferences.getString("vpn_server_name", "JPN")?.takeIf { it.isNotBlank() } ?: "JPN"
         tile.label = if (connected) serverName else "JPN"
-        tile.icon = Icon.createWithResource(this, R.drawable.jpn_power_symbol)
+        tile.icon = Icon.createWithResource(this, R.drawable.jpn_tile_j)
         tile.state = if (connected || connecting) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
