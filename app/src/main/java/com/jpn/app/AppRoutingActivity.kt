@@ -247,9 +247,12 @@ class AppRoutingActivity : Activity() {
 
             if (keyboardVisible && searchInput.hasFocus() && !searchFieldAligned) {
                 searchFieldAligned = true
-                screenScroll.post {
-                    screenScroll.smoothScrollTo(0, searchInput.top)
-                }
+                // Wait until Android finishes its automatic focus adjustment after
+                // the IME resizes the window, then place the whole field below the top edge.
+                searchInput.postDelayed({
+                    val targetY = (searchInput.top - dp(8)).coerceAtLeast(0)
+                    screenScroll.smoothScrollTo(0, targetY)
+                }, 300)
             } else if (!keyboardVisible) {
                 searchFieldAligned = false
             }
