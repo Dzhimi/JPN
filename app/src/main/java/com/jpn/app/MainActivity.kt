@@ -2364,9 +2364,10 @@ class MainActivity : Activity() {
     }
 
     private fun refreshVpnState() {
-        val running = isVpnRunning()
         val savedState = preferences.getString(KEY_VPN_STATE, "disconnected")
-        updateVpnButtonAppearance(running, savedState == "connecting")
+        val connecting = savedState == "connecting"
+        val running = isVpnRunning() || connecting
+        updateVpnButtonAppearance(running, connecting)
         if (running) {
             setStatus(formatTurnStatus("VPN подключён"))
         } else {
