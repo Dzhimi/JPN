@@ -106,7 +106,7 @@ private class ConnectingBeamDrawable(
             b.width() - 2f * (b.width() * 43f / 156f),
             b.height() - 2f * (b.height() * 43f / 156f)
         )
-        val radius = imageSize * 0.425f
+        val radius = imageSize * 0.495f
         val arc = android.graphics.RectF(
             centerX - radius, centerY - radius,
             centerX + radius, centerY + radius
@@ -1938,6 +1938,7 @@ class MainActivity : Activity() {
         }
 
         hideKeyboard()
+        updateVpnButtonAppearance(running = true, connecting = true)
         setStatus("Подключаюсь: $name…")
 
         Thread {
@@ -1955,6 +1956,7 @@ class MainActivity : Activity() {
                 }
             } catch (error: Exception) {
                 mainHandler.post {
+                    updateVpnButtonAppearance(running = false, connecting = false)
                     setStatus("Ошибка конфигурации: ${error.message ?: "не удалось подготовить"}")
                     if (launchedFromShortcut) finish()
                 }
@@ -2169,6 +2171,7 @@ class MainActivity : Activity() {
         if (resultCode == RESULT_OK && config != null) {
             startVpnService(config)
         } else {
+            updateVpnButtonAppearance(running = false, connecting = false)
             setStatus("Разрешение Android VPN не предоставлено")
         }
         if (launchedFromQuickSettings || launchedFromShortcut) finish()
@@ -2229,6 +2232,7 @@ class MainActivity : Activity() {
             XrayVpnService.start(this, config)
             setStatus("Запуск VPN…")
         } catch (error: Exception) {
+            updateVpnButtonAppearance(running = false, connecting = false)
             setStatus("Не удалось запустить VPN: ${error.message ?: "ошибка"}")
             if (launchedFromShortcut) finish()
         }
