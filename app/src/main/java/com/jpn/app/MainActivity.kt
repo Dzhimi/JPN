@@ -78,6 +78,71 @@ private class PowerSymbolDrawable(private val color: Int) : android.graphics.dra
     override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
 
+private class ConnectingBeamDrawable(
+    private val beamColor: Int
+) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    private var rotation = 0f
+    private val animator = android.animation.ValueAnimator.ofFloat(0f, 360f).apply {
+        duration = 1350L
+        repeatCount = android.animation.ValueAnimator.INFINITE
+        interpolator = android.view.animation.LinearInterpolator()
+        addUpdateListener {
+            rotation = it.animatedValue as Float
+            invalidateSelf()
+        }
+    }
+
+    init { animator.start() }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        val centerX = b.exactCenterX()
+        val centerY = b.exactCenterY()
+        val imageSize = minOf(
+            b.width() - 2f * (b.width() * 43f / 156f),
+            b.height() - 2f * (b.height() * 43f / 156f)
+        )
+        val radius = imageSize * 0.425f
+        val arc = android.graphics.RectF(
+            centerX - radius, centerY - radius,
+            centerX + radius, centerY + radius
+        )
+        val start = rotation - 28f
+
+        paint.color = beamColor
+        paint.strokeWidth = imageSize * 0.105f
+        paint.alpha = 28
+        canvas.drawArc(arc, start, 78f, false, paint)
+        paint.strokeWidth = imageSize * 0.070f
+        paint.alpha = 78
+        canvas.drawArc(arc, start, 66f, false, paint)
+        paint.strokeWidth = imageSize * 0.035f
+        paint.alpha = 245
+        canvas.drawArc(arc, start, 48f, false, paint)
+
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.alpha = 255
+        val headAngle = Math.toRadians((start + 48f).toDouble())
+        val headX = centerX + radius * kotlin.math.cos(headAngle).toFloat()
+        val headY = centerY + radius * kotlin.math.sin(headAngle).toFloat()
+        canvas.drawCircle(headX, headY, imageSize * 0.035f, paint)
+        paint.style = android.graphics.Paint.Style.STROKE
+    }
+
+    fun stop() {
+        if (animator.isRunning) animator.cancel()
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(filter: android.graphics.ColorFilter?) { paint.colorFilter = filter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+}
+
 class MainActivity : Activity() {
 
     companion object {
@@ -2300,7 +2365,8 @@ class MainActivity : Activity() {
 
     private fun refreshVpnState() {
         val running = isVpnRunning()
-        updateVpnButtonAppearance(running)
+        val savedState = preferences.getString(KEY_VPN_STATE, "disconnected")
+        updateVpnButtonAppearance(running, savedState == "connecting")
         if (running) {
             setStatus(formatTurnStatus("VPN подключён"))
         } else {
@@ -2311,7 +2377,7 @@ class MainActivity : Activity() {
     }
 
     private fun showState(state: String, message: String) {
-        updateVpnButtonAppearance(state == "connected" || state == "connecting")
+        updateVpnButtonAppearance(state == "connected" || state == "connecting", state == "connecting")
         updateManagementButtonsState()
         setStatus(message)
 
@@ -2356,7 +2422,9 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun updateVpnButtonAppearance(running: Boolean) {
+    private var connectingBeamDrawable: ConnectingBeamDrawable? = null
+
+    private fun updateVpnButtonAppearance(running: Boolean, connecting: Boolean = false) {
         if (!::vpnButton.isInitialized) return
         val backgroundColor = if (running) 0xFF706AA5.toInt() else if (JpnTheme.isDark(this)) 0xFF343640.toInt() else 0xFFE1E3F7.toInt()
         val symbolColor = if (running) 0xFFE1E3F7.toInt() else if (JpnTheme.isDark(this)) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt()
@@ -2368,6 +2436,17 @@ class MainActivity : Activity() {
         }
         vpnButton.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         vpnButton.clipToOutline = true
+
+        if (connecting) {
+            if (connectingBeamDrawable == null) {
+                connectingBeamDrawable = ConnectingBeamDrawable(symbolColor)
+            }
+            vpnButton.foreground = connectingBeamDrawable
+        } else {
+            connectingBeamDrawable?.stop()
+            connectingBeamDrawable = null
+            vpnButton.foreground = null
+        }
     }
 
     private fun isTurnProxyRunning(): Boolean =
