@@ -2100,7 +2100,8 @@ class MainActivity : Activity() {
         config.put("jpnSniffingEnabled", SubscriptionMetadata.boolean(metadata, "sniffing-enable") ?: true)
 
         val routingRules = JSONArray()
-        if (routingPreferences.getBoolean("site_routing_enabled", false)) {
+        // Site routing belongs to TUN mode only; TURN must not bypass the tunnel.
+        if (turnConfig == null && routingPreferences.getBoolean("site_routing_enabled", false)) {
             val domains = JSONArray()
             routingPreferences.getString("site_direct_geosite", "").orEmpty()
                 .lineSequence().map { it.trim() }.filter { it.isNotBlank() }
