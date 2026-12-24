@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.graphics.BitmapFactory
 import android.content.Context
 import com.jpn.app.VKCookieStore
 import android.content.Intent
@@ -868,7 +867,6 @@ class XrayVpnService : VpnService() {
         }
         return builder
             .setSmallIcon(com.jpn.app.R.drawable.jpn)
-            .setLargeIcon(BitmapFactory.decodeResource(resources, com.jpn.app.R.drawable.jpn))
             .setContentTitle("JPN")
             .setContentText(message)
             .setContentIntent(contentIntent)
