@@ -539,8 +539,9 @@ class MainActivity : Activity() {
         ).apply { topMargin = dp(38) })
 
         val scroll = ScrollView(this).apply {
-            isFillViewport = true
+            isFillViewport = false
             clipToPadding = false
+            isVerticalScrollBarEnabled = false
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
@@ -549,7 +550,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20), dp(12), dp(20), dp(24))
+            setPadding(dp(20), dp(12), dp(20), dp(88))
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
 
@@ -641,14 +642,6 @@ class MainActivity : Activity() {
         val titleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val title = TextView(this@MainActivity).apply {
-                text = "JPN"
-                textSize = 27f
-                letterSpacing = 0.10f
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-                setTextColor(glassTextColor())
-            }
-            addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
             val settingsButton = ImageButton(this@MainActivity).apply {
                 setImageResource(R.drawable.jpn_settings_gear)
                 imageTintList = android.content.res.ColorStateList.valueOf(glassTextColor())
@@ -791,26 +784,27 @@ class MainActivity : Activity() {
                 val globalIndex = ordinaryNodeIndices.getOrNull(position) ?: return@setOnItemClickListener
                 selectNodeAt(globalIndex)
             }
-            setOnTouchListener { view, event ->
-                when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE ->
-                        view.parent?.requestDisallowInterceptTouchEvent(true)
-                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
-                        view.parent?.requestDisallowInterceptTouchEvent(false)
-                }
-                false
-            }
         }
 
-        val mainContent = LinearLayout(this).apply {
+        val subscriptionPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(4), dp(16), dp(14))
+            background = glassPanel()
+            elevation = dp(5).toFloat()
+            setPadding(dp(16), dp(10), dp(16), dp(12))
             addView(nodesHeader, matchWidth())
             addView(subscriptionAnnouncementView, matchWidth())
             addView(subscriptionTrafficView, matchWidth())
             addView(pingAndManagementRow, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44)
             ))
+        }
+        root.addView(subscriptionPanel, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
+
+        val mainContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(4), dp(16), dp(14))
             addView(nodesContainer, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ))
