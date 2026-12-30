@@ -517,27 +517,68 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
-        val screen = android.widget.FrameLayout(this)
+        val dark = JpnTheme.isDark(this)
+        val screen = android.widget.FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                if (dark) intArrayOf(0xFF090817.toInt(), 0xFF11152D.toInt(), 0xFF080B1B.toInt())
+                else intArrayOf(0xFFF0ECFA.toInt(), 0xFFE7EDFA.toInt(), 0xFFF8F7FC.toInt())
+            )
+        }
+
+        // A centered, low-opacity owl creates the continuous background layer.
+        val owlBackground = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.jpn)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            alpha = if (dark) 0.22f else 0.10f
+            contentDescription = null
+        }
+        screen.addView(owlBackground, android.widget.FrameLayout.LayoutParams(
+            dp(320), dp(320), Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        ).apply { topMargin = dp(38) })
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setPadding(dp(20), dp(12), dp(20), dp(24))
+            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
+
+        fun glassPanel(): android.graphics.drawable.Drawable {
+            val fill = if (dark) 0xB91C1940.toInt() else 0xDDEDEBFA.toInt()
+            val stroke = if (dark) 0xAA9C79D8.toInt() else 0x997D72B8.toInt()
+            val shape = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(24).toFloat()
+                setColor(fill)
+                setStroke(dp(1), stroke)
+            }
+            return android.graphics.drawable.LayerDrawable(arrayOf(shape))
+        }
+
+        fun glassTextColor(): Int = if (dark) 0xFFF2F0FF.toInt() else 0xFF29243D.toInt()
+        fun mutedTextColor(): Int = if (dark) 0xFFB9B2D3.toInt() else 0xFF716B87.toInt()
 
         statusView = TextView(this).apply {
             text = "Отключено"
-            textSize = 14f
+            textSize = 15f
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(4), dp(8), dp(12))
+            setTextColor(if (dark) 0xFFC6C0DE.toInt() else 0xFF625C7A.toInt())
+            setPadding(dp(8), dp(6), dp(8), dp(12))
             setTextIsSelectable(false)
             isClickable = false
             isLongClickable = false
         }
 
-        // The subscription field remains available to the existing import
-        // pipeline, but is no longer part of the main screen.
+        // Kept as the hidden input for the existing subscription import pipeline.
         subscriptionInput = EditText(this).apply {
             hint = "https://адрес-подписки"
             setSingleLine(true)
@@ -557,18 +598,19 @@ class MainActivity : Activity() {
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             setPadding(dp(43), dp(43), dp(43), dp(43))
             setImageResource(R.drawable.jpn_power_symbol)
-            imageTintList = android.content.res.ColorStateList.valueOf(0xFF706AA5.toInt())
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                if (dark) 0xFFF0E8FF.toInt() else 0xFF51447F.toInt()
+            )
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0xFFE1E3F7.toInt())
+                setColor(if (dark) 0x441A1740 else 0x55FFFFFF)
+                setStroke(dp(2), if (dark) 0xFFB66BFF.toInt() else 0xFF8064C5.toInt())
             }
-            // Force the view's outline to follow the oval background, not the
-            // rectangular ImageButton bounds supplied by the platform theme.
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
             minimumWidth = 0
             minimumHeight = 0
-            elevation = dp(12).toFloat()
+            elevation = dp(10).toFloat()
             foreground = null
             stateListAnimator = null
             setOnClickListener {
@@ -588,19 +630,46 @@ class MainActivity : Activity() {
                         setStatus("Сначала добавь сервер")
                     } else {
                         val name = selected.optString("tag")
-                            .ifBlank { "Сервер ${selectedNodeIndex + 1}" }
+                            .ifBlank { "Сервер \${selectedNodeIndex + 1}" }
                         connectToOutbound(selected, name)
                     }
                 }
             }
         }
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val title = TextView(this@MainActivity).apply {
+                text = "JPN"
+                textSize = 27f
+                letterSpacing = 0.10f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                setTextColor(glassTextColor())
+            }
+            addView(title, LinearLayout.LayoutParams(0, dp(48), 1f))
+            val settingsButton = ImageButton(this@MainActivity).apply {
+                setImageResource(R.drawable.jpn_settings_gear)
+                imageTintList = android.content.res.ColorStateList.valueOf(glassTextColor())
+                contentDescription = "Настройки"
+                background = selectableItemBackground()
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(10), dp(10), dp(10), dp(10))
+                setOnClickListener {
+                    startActivity(Intent(this@MainActivity, SettingsMenuActivity::class.java))
+                }
+            }
+            addView(settingsButton, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }
+        root.addView(titleRow, matchWidth())
+
         val vpnArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(12), 0, 0)
-            addView(vpnButton, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
+            setPadding(0, dp(92), 0, dp(8))
+            addView(vpnButton, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
             })
@@ -608,107 +677,54 @@ class MainActivity : Activity() {
         }
         root.addView(vpnArea, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(108)
-            bottomMargin = dp(12)
-        })
+        ).apply { bottomMargin = dp(18) })
 
         nodesHeader = TextView(this).apply {
-            text = "Серверы пока не добавлены"
-            textSize = 16f
-            setPadding(0, 0, 0, 0)
+            text = "Подписка"
+            textSize = 15f
+            setTextColor(glassTextColor())
+            setPadding(dp(2), dp(8), dp(2), dp(2))
         }
         subscriptionAnnouncementView = TextView(this).apply {
-            textSize = 11f
-            setTextColor(0xFF73777D.toInt())
+            textSize = 12f
+            setTextColor(mutedTextColor())
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = android.view.View.GONE
         }
         subscriptionTrafficView = TextView(this).apply {
-            textSize = 11f
-            setTextColor(0xFF73777D.toInt())
+            textSize = 12f
+            setTextColor(mutedTextColor())
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = android.view.View.GONE
         }
-        val subscriptionHeaderTexts = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+
+        val pingAndManagementRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(4), dp(10))
-            addView(nodesHeader, matchWidth())
-            addView(subscriptionAnnouncementView, matchWidth())
-            addView(subscriptionTrafficView, matchWidth())
         }
-        val nodesMenuButton = ImageButton(this).apply {
-            setImageResource(R.drawable.jpn_subscription_edit)
-            applyMainIconTint(this)
+        pingButton = ImageButton(this).apply {
+            setImageResource(R.drawable.jpn_ping_speedometer)
+            imageTintList = android.content.res.ColorStateList.valueOf(glassTextColor())
+            contentDescription = "Проверка серверов"
+            tooltipText = "Проверка серверов"
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Изменить список серверов"
-            tooltipText = "Редактировать подписку"
-            val selectableBackground = android.util.TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackground, selectableBackground, true)
-            background = getDrawable(selectableBackground.resourceId)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            setOnClickListener { anchor ->
-                val popupContent = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(8), dp(6), dp(8), dp(6))
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(android.graphics.Color.WHITE)
-                        cornerRadius = dp(12).toFloat()
-                    }
-                }
-                lateinit var popupWindow: android.widget.PopupWindow
-                val deleteRow = TextView(this@MainActivity).apply {
-                    text = "Удалить подписку"
-                    textSize = 14f
-                    setTextColor(0xFF202124.toInt())
-                    setPadding(dp(16), dp(12), dp(16), dp(12))
-                    minHeight = dp(48)
-                    background = selectableItemBackground()
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        popupWindow.dismiss()
-                        confirmDeleteSubscription()
-                    }
-                }
-                val editRow = TextView(this@MainActivity).apply {
-                    text = "Редактировать"
-                    textSize = 14f
-                    setTextColor(0xFF202124.toInt())
-                    setPadding(dp(16), dp(12), dp(16), dp(12))
-                    minHeight = dp(48)
-                    background = selectableItemBackground()
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        popupWindow.dismiss()
-                        showEditSubscriptionDialog()
-                    }
-                }
-                popupContent.addView(editRow)
-                popupContent.addView(deleteRow)
-                popupWindow = android.widget.PopupWindow(
-                    popupContent, dp(280), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true
-                ).apply {
-                    elevation = dp(8).toFloat()
-                    setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-                }
-                popupWindow.showAsDropDown(anchor)
+            background = selectableItemBackground()
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setOnClickListener {
+                if (blockManagementActionWhileTurn()) return@setOnClickListener
+                checkServersLatency(this)
             }
         }
         refreshSubscriptionButton = ImageButton(this).apply {
             setImageResource(R.drawable.jpn_subscription_refresh)
-            applyMainIconTint(this)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            imageTintList = android.content.res.ColorStateList.valueOf(glassTextColor())
             contentDescription = "Обновить подписку"
             tooltipText = "Обновить подписку"
-            val selectableBackground = android.util.TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectableBackground, true)
-            background = getDrawable(selectableBackground.resourceId)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            background = selectableItemBackground()
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener {
                 if (blockManagementActionWhileTurn()) return@setOnClickListener
                 val savedUrl = preferences.getString(KEY_SUBSCRIPTION_URL, null)
@@ -720,35 +736,54 @@ class MainActivity : Activity() {
                 }
             }
         }
-        pingButton = ImageButton(this).apply {
-            setImageResource(R.drawable.jpn_ping_speedometer)
-            applyMainIconTint(this)
-            contentDescription = "Проверка серверов"
-            tooltipText = "Проверка серверов"
+        val nodesMenuButton = ImageButton(this).apply {
+            setImageResource(R.drawable.jpn_subscription_edit)
+            imageTintList = android.content.res.ColorStateList.valueOf(glassTextColor())
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            val selectableBackground = android.util.TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectableBackground, true)
-            background = getDrawable(selectableBackground.resourceId)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            isEnabled = true
-            isClickable = true
-            alpha = 1f
-            setOnClickListener {
-                if (blockManagementActionWhileTurn()) return@setOnClickListener
-                checkServersLatency(this)
+            contentDescription = "Изменить список серверов"
+            tooltipText = "Редактировать подписку"
+            background = selectableItemBackground()
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setOnClickListener { anchor ->
+                val popupContent = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(if (dark) 0xFF211C3A.toInt() else 0xFFF7F5FF.toInt())
+                        cornerRadius = dp(14).toFloat()
+                        setStroke(dp(1), if (dark) 0xFF8067B4.toInt() else 0xFFB7A9DB.toInt())
+                    }
+                }
+                lateinit var popupWindow: android.widget.PopupWindow
+                fun popupRow(label: String, action: () -> Unit) =
+                    TextView(this@MainActivity).apply {
+                        text = label
+                        textSize = 14f
+                        setTextColor(glassTextColor())
+                        setPadding(dp(16), dp(12), dp(16), dp(12))
+                        minHeight = dp(48)
+                        background = selectableItemBackground()
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { popupWindow.dismiss(); action() }
+                    }
+                popupContent.addView(popupRow("Редактировать") { showEditSubscriptionDialog() })
+                popupContent.addView(popupRow("Удалить подписку") { confirmDeleteSubscription() })
+                popupWindow = android.widget.PopupWindow(
+                    popupContent, dp(240), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true
+                ).apply {
+                    elevation = dp(10).toFloat()
+                    setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                }
+                popupWindow.showAsDropDown(anchor)
             }
         }
-        val nodesHeaderRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(subscriptionHeaderTexts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(pingButton, LinearLayout.LayoutParams(dp(36), dp(36)))
-            addView(refreshSubscriptionButton, LinearLayout.LayoutParams(dp(36), dp(36)))
-            addView(nodesMenuButton, LinearLayout.LayoutParams(dp(36), dp(36)))
-        }
+        pingAndManagementRow.addView(pingButton, LinearLayout.LayoutParams(dp(42), dp(42)))
+        pingAndManagementRow.addView(refreshSubscriptionButton, LinearLayout.LayoutParams(dp(42), dp(42)))
+        pingAndManagementRow.addView(nodesMenuButton, LinearLayout.LayoutParams(dp(42), dp(42)))
 
         nodesContainer = ListView(this).apply {
-            divider = android.graphics.drawable.ColorDrawable(0xFFD6D6D6.toInt())
+            divider = android.graphics.drawable.ColorDrawable(if (dark) 0x557E70A8 else 0x55867AA8)
             dividerHeight = dp(1)
             choiceMode = android.widget.ListView.CHOICE_MODE_SINGLE
             setOnItemClickListener { _, _, position, _ ->
@@ -757,89 +792,175 @@ class MainActivity : Activity() {
             }
             setOnTouchListener { view, event ->
                 when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN,
-                    android.view.MotionEvent.ACTION_MOVE ->
+                    android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE ->
                         view.parent?.requestDisallowInterceptTouchEvent(true)
-                    android.view.MotionEvent.ACTION_UP,
-                    android.view.MotionEvent.ACTION_CANCEL ->
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
                         view.parent?.requestDisallowInterceptTouchEvent(false)
                 }
                 false
             }
         }
 
-        val serverCard = LinearLayout(this).apply {
+        val mainContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(JpnTheme.surface(this@MainActivity))
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), JpnTheme.border(this@MainActivity))
-            }
-            clipToOutline = true
-            addView(nodesHeaderRow, matchWidth())
-            ordinaryNodesHeader = sectionTitle("Основные серверы")
-            addView(ordinaryNodesHeader, matchWidth())
+            setPadding(dp(16), dp(4), dp(16), dp(14))
+            addView(nodesHeader, matchWidth())
+            addView(subscriptionAnnouncementView, matchWidth())
+            addView(subscriptionTrafficView, matchWidth())
+            addView(pingAndManagementRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)
+            ))
             addView(nodesContainer, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ))
-            wireGuardNodesHeader = sectionTitle("TURN (белый список)")
-            addView(wireGuardNodesHeader, matchWidth())
-            wireGuardNodesContainer = ListView(this@MainActivity).apply {
-                divider = android.graphics.drawable.ColorDrawable(0xFFD6D6D6.toInt())
-                dividerHeight = dp(1)
-                choiceMode = android.widget.ListView.CHOICE_MODE_SINGLE
-                setOnItemClickListener { _, _, position, _ ->
-                    val globalIndex = wireGuardNodeIndices.getOrNull(position) ?: return@setOnItemClickListener
-                    val node = nodes.getOrNull(globalIndex) ?: return@setOnItemClickListener
-                    if (!hasVkCallLink()) {
-                        showMissingVkCallLinkMessage()
-                        return@setOnItemClickListener
-                    }
-                    selectNodeAt(globalIndex)
+        }
+
+        ordinaryNodesHeader = TextView(this).apply {
+            text = "Доступные серверы"
+            textSize = 12f
+            setTextColor(mutedTextColor())
+            setPadding(dp(2), dp(2), dp(2), dp(6))
+        }
+
+        wireGuardNodesHeader = TextView(this).apply {
+            text = "TURN серверы"
+            textSize = 12f
+            setTextColor(mutedTextColor())
+            setPadding(dp(2), dp(4), dp(2), dp(6))
+        }
+        wireGuardNodesContainer = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(if (dark) 0x557E70A8 else 0x55867AA8)
+            dividerHeight = dp(1)
+            choiceMode = android.widget.ListView.CHOICE_MODE_SINGLE
+            setOnItemClickListener { _, _, position, _ ->
+                val globalIndex = wireGuardNodeIndices.getOrNull(position) ?: return@setOnItemClickListener
+                val node = nodes.getOrNull(globalIndex) ?: return@setOnItemClickListener
+                if (!hasVkCallLink()) {
+                    showMissingVkCallLinkMessage()
+                    return@setOnItemClickListener
                 }
-                setOnTouchListener { view, event ->
-                    when (event.actionMasked) {
-                        android.view.MotionEvent.ACTION_DOWN,
-                        android.view.MotionEvent.ACTION_MOVE ->
-                            view.parent?.requestDisallowInterceptTouchEvent(true)
-                        android.view.MotionEvent.ACTION_UP,
-                        android.view.MotionEvent.ACTION_CANCEL ->
-                            view.parent?.requestDisallowInterceptTouchEvent(false)
-                    }
-                    false
-                }
+                selectNodeAt(globalIndex)
             }
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+        }
+
+        var mainExpanded = true
+        var turnExpanded = false
+        fun makeSection(
+            title: String,
+            subtitle: String,
+            content: LinearLayout,
+            initiallyExpanded: Boolean
+        ): LinearLayout {
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassPanel()
+                clipToOutline = false
+                elevation = dp(5).toFloat()
+            }
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                isClickable = true
+                isFocusable = true
+                background = selectableItemBackground()
+            }
+            val labels = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            labels.addView(TextView(this).apply {
+                text = title
+                textSize = 16f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                setTextColor(glassTextColor())
+            }, matchWidth())
+            labels.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 12f
+                setTextColor(mutedTextColor())
+                setPadding(0, dp(3), 0, 0)
+            }, matchWidth())
+            val arrow = TextView(this).apply {
+                text = if (initiallyExpanded) "⌃" else "⌄"
+                textSize = 27f
+                gravity = Gravity.CENTER
+                setTextColor(glassTextColor())
+                minWidth = dp(28)
+            }
+            header.addView(labels, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            header.addView(arrow, LinearLayout.LayoutParams(dp(30), dp(42)))
+            content.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
+            panel.addView(header, matchWidth())
+            panel.addView(content, matchWidth())
+            header.setOnClickListener {
+                val expanded = content.visibility != android.view.View.VISIBLE
+                content.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                arrow.text = if (expanded) "⌃" else "⌄"
+                if (title == "Основные серверы") mainExpanded = expanded else turnExpanded = expanded
+            }
+            return panel
+        }
+
+        val mainSection = makeSection(
+            "Основные серверы",
+            "Выберите сервер из подписки",
+            mainContent,
+            initiallyExpanded = true
+        )
+        val turnContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(0), dp(16), dp(14))
+            addView(wireGuardNodesHeader, matchWidth())
             addView(wireGuardNodesContainer, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        serverCard.visibility = if (nodes.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
-        root.addView(serverCard, matchWidth())
+        val turnSection = makeSection(
+            "TURN серверы",
+            "Подключение через VK Call · SRTP",
+            turnContent,
+            initiallyExpanded = false
+        )
+        root.addView(mainSection, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
+        root.addView(turnSection, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(14) })
 
         addSubscriptionButton = Button(this).apply {
             text = "+"
-            textSize = 64f
+            textSize = 48f
             minWidth = 0
             minimumWidth = 0
             minHeight = 0
             minimumHeight = 0
-            setPadding(0, 0, 0, dp(6))
+            setPadding(0, 0, 0, dp(4))
             contentDescription = "Добавить подписку"
-            setTextColor(if (JpnTheme.isDark(this@MainActivity)) 0xFFAAA4E0.toInt() else 0xFF244A83.toInt())
+            setTextColor(if (dark) 0xFFF0D7FF.toInt() else 0xFF66529C.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(JpnTheme.surface(this@MainActivity))
-                setStroke(dp(1), JpnTheme.border(this@MainActivity))
+                setColor(if (dark) 0x552B2450 else 0x66FFFFFF)
+                setStroke(dp(1), if (dark) 0xAA9C79D8.toInt() else 0x997D72B8.toInt())
             }
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
-            elevation = 0f
+            elevation = dp(4).toFloat()
             stateListAnimator = null
             setOnClickListener { anchor ->
                 android.widget.PopupMenu(this@MainActivity, anchor).apply {
                     menu.add("Ввести ссылку вручную").setOnMenuItemClickListener {
-                        showManualSubscriptionDialog()
-                        true
+                        showManualSubscriptionDialog(); true
                     }
                     menu.add("Вставить ссылку из буфера").setOnMenuItemClickListener {
                         pasteFromClipboard()
@@ -848,12 +969,10 @@ class MainActivity : Activity() {
                         true
                     }
                     menu.add("Сканировать QR-код").setOnMenuItemClickListener {
-                        scanSubscriptionQr()
-                        true
+                        scanSubscriptionQr(); true
                     }
                     menu.add("Загрузить QR-код из изображения").setOnMenuItemClickListener {
-                        chooseSubscriptionQrImage()
-                        true
+                        chooseSubscriptionQrImage(); true
                     }
                 }.show()
             }
@@ -861,56 +980,42 @@ class MainActivity : Activity() {
         addSubscriptionArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            clipChildren = false
-            clipToPadding = false
-            addView(addSubscriptionButton, LinearLayout.LayoutParams(dp(156), dp(156)).apply {
+            setPadding(0, dp(10), 0, dp(8))
+            addView(addSubscriptionButton, LinearLayout.LayoutParams(dp(72), dp(72)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
             })
             addView(TextView(this@MainActivity).apply {
                 text = "Добавить подписку"
-                textSize = 14f
+                textSize = 13f
                 gravity = Gravity.CENTER
-                setTextColor(JpnTheme.textPrimary(this@MainActivity))
+                setTextColor(glassTextColor())
                 setPadding(0, dp(6), 0, 0)
             }, matchWidth())
         }
-        root.addView(addSubscriptionArea, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(88)
-            bottomMargin = dp(24)
-        })
+        root.addView(addSubscriptionArea, matchWidth())
 
-        val settingsButton = ImageButton(this).apply {
-            setImageResource(R.drawable.jpn_settings_gear)
-            applyMainIconTint(this)
-            contentDescription = "Настройки"
-            val selectableBackground = android.util.TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectableBackground, true)
-            background = getDrawable(selectableBackground.resourceId)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            setOnClickListener {
-                startActivity(Intent(this@MainActivity, SettingsMenuActivity::class.java))
-            }
-        }
-        screen.addView(root, android.widget.FrameLayout.LayoutParams(
+        scroll.addView(root, android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        screen.addView(scroll, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        val settingsButtonParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48)).apply {
-            gravity = Gravity.TOP or Gravity.START
-            topMargin = dp(8)
-            marginStart = dp(12)
-        }
-        screen.addView(settingsButton, settingsButtonParams)
-        screen.setOnApplyWindowInsetsListener { _, insets ->
-            settingsButtonParams.topMargin = dp(8) + insets.systemWindowInsetTop
-            settingsButton.layoutParams = settingsButtonParams
-            insets
-        }
         setContentView(screen)
         if (!launchedFromQuickSettings) JpnTheme.apply(this, screen)
+
+        // Re-apply the designed background after the generic theme pass.
+        screen.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            if (dark) intArrayOf(0xFF090817.toInt(), 0xFF11152D.toInt(), 0xFF080B1B.toInt())
+            else intArrayOf(0xFFF0ECFA.toInt(), 0xFFE7EDFA.toInt(), 0xFFF8F7FC.toInt())
+        )
+        window.statusBarColor = if (dark) 0xFF090817.toInt() else 0xFFF0ECFA.toInt()
+        window.navigationBarColor = if (dark) 0xFF080B1B.toInt() else 0xFFF8F7FC.toInt()
+        window.decorView.systemUiVisibility = if (dark) 0 else
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
 
     private fun showEditSubscriptionDialog() {
