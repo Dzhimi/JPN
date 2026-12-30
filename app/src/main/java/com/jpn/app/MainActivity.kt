@@ -517,7 +517,8 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
-        val dark = JpnTheme.isDark(this)
+        // The approved 1.5.2 main-screen design is dark regardless of Android's system theme.
+        val dark = true
         val screen = android.widget.FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
@@ -530,7 +531,7 @@ class MainActivity : Activity() {
         val owlBackground = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.jpn)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            alpha = if (dark) 0.22f else 0.10f
+            alpha = 0.38f
             contentDescription = null
         }
         screen.addView(owlBackground, android.widget.FrameLayout.LayoutParams(
@@ -1003,9 +1004,9 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(screen)
-        if (!launchedFromQuickSettings) JpnTheme.apply(this, screen)
+        // Main screen controls are styled explicitly; do not let the global theme recolor them.
 
-        // Re-apply the designed background after the generic theme pass.
+        // Re-apply the designed background.
         screen.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             if (dark) intArrayOf(0xFF090817.toInt(), 0xFF11152D.toInt(), 0xFF080B1B.toInt())
@@ -1912,14 +1913,15 @@ class MainActivity : Activity() {
                 if (globalIndex == selectedNodeIndex) {
                     row.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     row.background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(if (JpnTheme.isDark(this@MainActivity)) 0xFF484B56.toInt() else 0xFFE8E9F2.toInt())
+                        setColor(0x664F4380)
                         cornerRadius = dp(8).toFloat()
                     }
                 } else {
                     row.background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
                 }
-                row.findViewWithTag<TextView>("server_name").setTextColor(JpnTheme.textPrimary(this@MainActivity))
-                row.findViewWithTag<TextView>("server_latency").setTextColor(JpnTheme.textSecondary(this@MainActivity))
+                row.findViewWithTag<TextView>("server_name").setTextColor(0xFFF1EDFF.toInt())
+                row.findViewWithTag<TextView>("server_parameters").setTextColor(0xFFB8AED8.toInt())
+                row.findViewWithTag<TextView>("server_latency").setTextColor(0xFFC9BFE5.toInt())
                 return row
             }
         }
@@ -2539,8 +2541,8 @@ class MainActivity : Activity() {
 
     private fun updateVpnButtonAppearance(running: Boolean, connecting: Boolean = false) {
         if (!::vpnButton.isInitialized) return
-        val backgroundColor = if (running) 0xFF706AA5.toInt() else if (JpnTheme.isDark(this)) 0xFF343640.toInt() else 0xFFE1E3F7.toInt()
-        val symbolColor = if (running) 0xFFE1E3F7.toInt() else if (JpnTheme.isDark(this)) 0xFFAAA4E0.toInt() else 0xFF706AA5.toInt()
+        val backgroundColor = if (running) 0xFF7565B8.toInt() else 0xFF211B3D.toInt()
+        val symbolColor = 0xFFF0EAFE.toInt()
         vpnButton.setImageResource(R.drawable.jpn_power_symbol)
         vpnButton.imageTintList = android.content.res.ColorStateList.valueOf(symbolColor)
         vpnButton.background = android.graphics.drawable.GradientDrawable().apply {
