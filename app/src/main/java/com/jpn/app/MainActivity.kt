@@ -603,7 +603,7 @@ class MainActivity : Activity() {
             )
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(if (dark) 0x441A1740 else 0x55FFFFFF)
+                setColor(if (dark) 0x441A1740.toInt() else 0x55FFFFFF.toInt())
                 setStroke(dp(2), if (dark) 0xFFB66BFF.toInt() else 0xFF8064C5.toInt())
             }
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
