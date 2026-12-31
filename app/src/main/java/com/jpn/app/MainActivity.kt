@@ -68,26 +68,16 @@ private class SectionIconDrawable(private val kind: String) : android.graphics.d
             canvas.drawCircle(17.2f, 19.15f, 1.05f, paint)
             canvas.drawCircle(20f, 19.15f, 1.05f, paint)
         } else {
-            paint.color = 0xFFF4F1FF.toInt()
-            paint.style = android.graphics.Paint.Style.STROKE
-            paint.strokeWidth = 4.1f
-            val v = android.graphics.Path().apply {
-                moveTo(2.5f, 5f)
-                lineTo(8.1f, 18.3f)
-                quadTo(9.2f, 21f, 10.4f, 18.3f)
-                lineTo(16.1f, 5f)
-            }
-            canvas.drawPath(v, paint)
-            val k = android.graphics.Path().apply {
-                moveTo(13.2f, 5f)
-                lineTo(13.2f, 19f)
-                moveTo(13.2f, 13f)
-                lineTo(21.3f, 5f)
-                moveTo(13.2f, 13f)
-                lineTo(21.3f, 20f)
-            }
-            canvas.drawPath(k, paint)
+            // VK monogram vector from the current compact logo; no background.
+            paint.color = 0xFFFFFFFF.toInt()
             paint.style = android.graphics.Paint.Style.FILL
+            val vk = android.util.PathParser.createPathFromPathData(
+                "M6.79 7.3H4.05c.13 6.24 3.25 9.99 8.72 9.99h.31v-3.57c2.01.2 3.53 1.67 4.14 3.57h2.84c-.78-2.84-2.83-4.41-4.11-5.01 1.28-.74 3.08-2.54 3.51-4.98h-2.58c-.56 1.98-2.22 3.78-3.8 3.95V7.3H10.5v6.92c-1.6-.4-3.62-2.34-3.71-6.92z"
+            )
+            canvas.save()
+            canvas.scale(1.15f, 1.15f, 12f, 12f)
+            canvas.drawPath(vk, paint)
+            canvas.restore()
         }
         canvas.restoreToCount(save)
     }
