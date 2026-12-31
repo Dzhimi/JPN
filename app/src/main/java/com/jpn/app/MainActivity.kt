@@ -2128,7 +2128,7 @@ class MainActivity : Activity() {
                     else -> ""
                 }
 
-                val emojiPattern = Regex("""(?:[\\x{1F1E6}-\\x{1F1FF}]{2}|[0-9#*]\\uFE0F?\\u20E3|[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}](?:\\uFE0F|[\\x{1F3FB}-\\x{1F3FF}])?(?:\\u200D[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}]\\uFE0F?)*)""")
+                val emojiPattern = Regex("""(?:[\x{1F1E6}-\x{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}](?:\uFE0F|[\x{1F3FB}-\x{1F3FF}])?(?:\u200D[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]\uFE0F?)*)""")
                 val emoji = if (isWireGuard) null else emojiPattern.find(name)
                 val displayName = if (emoji == null) name else name.removeRange(emoji.range).trim()
                 row.findViewWithTag<TextView>("server_logo").apply {
