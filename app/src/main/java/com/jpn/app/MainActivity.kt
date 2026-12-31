@@ -906,15 +906,17 @@ class MainActivity : Activity() {
         }
 
         val sectionPreferences = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
-        var mainExpanded = sectionPreferences.getBoolean("main_servers_expanded", true)
-        var turnExpanded = sectionPreferences.getBoolean("turn_servers_expanded", false)
+        val mainExpanded = sectionPreferences.getBoolean("main_servers_expanded", true)
+        val turnExpanded = sectionPreferences.getBoolean("turn_servers_expanded", false)
         fun makeSection(
             title: String,
             subtitle: String,
             content: LinearLayout,
             iconKind: String,
-            initiallyExpanded: Boolean
+            initiallyExpanded: Boolean,
+            preferenceKey: String
         ): LinearLayout {
+            var expandedState = initiallyExpanded
             val panel = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = glassPanel()
@@ -1086,15 +1088,13 @@ class MainActivity : Activity() {
             }
 
             header.setOnClickListener {
-                val expanded = if (title == "TUN серверы") !mainExpanded else !turnExpanded
+                val expanded = !expandedState
+                expandedState = expanded
                 arrow.text = if (expanded) "⌃" else "⌄"
+                sectionPreferences.edit().putBoolean(preferenceKey, expanded).apply()
                 if (title == "TUN серверы") {
-                    mainExpanded = expanded
-                    sectionPreferences.edit().putBoolean("main_servers_expanded", expanded).apply()
                     animateContent(expanded, nodesContainer)
                 } else {
-                    turnExpanded = expanded
-                    sectionPreferences.edit().putBoolean("turn_servers_expanded", expanded).apply()
                     animateContent(expanded, wireGuardNodesContainer)
                 }
             }
@@ -1106,7 +1106,8 @@ class MainActivity : Activity() {
             "Выберите сервер из подписки",
             mainContent,
             iconKind = "servers",
-            initiallyExpanded = mainExpanded
+            initiallyExpanded = mainExpanded,
+            preferenceKey = "main_servers_expanded"
         )
         val turnContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1121,7 +1122,8 @@ class MainActivity : Activity() {
             "Подключение через VK Call · SRTP",
             turnContent,
             iconKind = "vk",
-            initiallyExpanded = turnExpanded
+            initiallyExpanded = turnExpanded,
+            preferenceKey = "turn_servers_expanded"
         )
         root.addView(mainServersSection, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
