@@ -56,7 +56,7 @@ private class SectionIconDrawable(private val kind: String) : android.graphics.d
         canvas.scale(b.width() / 24f, b.height() / 24f)
 
         if (kind == "servers") {
-            paint.color = 0xFF75A8FF.toInt()
+            paint.color = 0xFFFFFFFF.toInt()
             canvas.drawRoundRect(2f, 2f, 22f, 7.5f, 2f, 2f, paint)
             canvas.drawRoundRect(2f, 9.2f, 22f, 14.7f, 2f, 2f, paint)
             canvas.drawRoundRect(2f, 16.4f, 22f, 21.9f, 2f, 2f, paint)
