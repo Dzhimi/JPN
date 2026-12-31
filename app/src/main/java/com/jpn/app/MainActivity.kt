@@ -599,7 +599,15 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20), dp(40), dp(20), dp(88))
+            setPadding(dp(20), 0, dp(20), dp(88))
+            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        }
+        val fixedTop = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
+            setPadding(dp(20), dp(40), dp(20), 0)
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
 
@@ -704,7 +712,7 @@ class MainActivity : Activity() {
             }
             addView(settingsButton, LinearLayout.LayoutParams(dp(44), dp(44)))
         }
-        root.addView(titleRow, matchWidth())
+        fixedTop.addView(titleRow, matchWidth())
 
         val vpnArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -718,7 +726,7 @@ class MainActivity : Activity() {
             })
             addView(statusView, matchWidth())
         }
-        root.addView(vpnArea, LinearLayout.LayoutParams(
+        fixedTop.addView(vpnArea, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(18) })
 
@@ -1196,7 +1204,17 @@ class MainActivity : Activity() {
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        screen.addView(scroll, android.widget.FrameLayout.LayoutParams(
+        val pageContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        }
+        pageContent.addView(fixedTop, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        pageContent.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        screen.addView(pageContent, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
