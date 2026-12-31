@@ -2247,8 +2247,6 @@ class MainActivity : Activity() {
             addSubscriptionButton.visibility = addSubscriptionVisibility
             addSubscriptionArea.visibility = addSubscriptionVisibility
         }
-        (nodesContainer.parent as? android.view.View)?.visibility =
-            if (nodes.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
 
         fun resizeList(list: ListView) {
             list.post {
