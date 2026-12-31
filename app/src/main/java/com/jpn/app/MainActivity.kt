@@ -909,6 +909,8 @@ class MainActivity : Activity() {
             content.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
             panel.addView(header, matchWidth())
             panel.addView(content, matchWidth())
+            var contentAnimator: android.animation.ValueAnimator? = null
+
             fun resizeExpandedList(list: ListView) {
                 list.post {
                     val adapter = list.adapter ?: return@post
@@ -938,16 +940,94 @@ class MainActivity : Activity() {
                 }
             }
 
+            fun animateContent(expand: Boolean, list: ListView) {
+                contentAnimator?.cancel()
+                if (expand) {
+                    content.visibility = android.view.View.VISIBLE
+                    content.alpha = 0f
+                    content.layoutParams = content.layoutParams.apply { height = 0 }
+                    content.requestLayout()
+
+                    // The list needs a real width before its rows can be measured.
+                    content.post {
+                        resizeExpandedList(list)
+                        content.post {
+                            val width = content.width.takeIf { it > 0 } ?: panel.width
+                            if (width <= 0) {
+                                content.layoutParams = content.layoutParams.apply {
+                                    height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                                }
+                                content.alpha = 1f
+                                return@post
+                            }
+                            content.measure(
+                                android.view.View.MeasureSpec.makeMeasureSpec(
+                                    width, android.view.View.MeasureSpec.EXACTLY
+                                ),
+                                android.view.View.MeasureSpec.makeMeasureSpec(
+                                    0, android.view.View.MeasureSpec.UNSPECIFIED
+                                )
+                            )
+                            val targetHeight = content.measuredHeight
+                            contentAnimator = android.animation.ValueAnimator.ofInt(0, targetHeight).apply {
+                                duration = 260L
+                                interpolator = android.view.animation.DecelerateInterpolator(1.6f)
+                                addUpdateListener { animation ->
+                                    content.layoutParams = content.layoutParams.apply {
+                                        height = animation.animatedValue as Int
+                                    }
+                                    content.alpha = animation.animatedFraction
+                                }
+                                addListener(object : android.animation.AnimatorListenerAdapter() {
+                                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                                        content.layoutParams = content.layoutParams.apply {
+                                            height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                                        }
+                                        content.alpha = 1f
+                                    }
+                                })
+                                start()
+                            }
+                        }
+                    }
+                } else {
+                    val startHeight = content.height
+                    if (startHeight <= 0) {
+                        content.visibility = android.view.View.GONE
+                        return
+                    }
+                    contentAnimator = android.animation.ValueAnimator.ofInt(startHeight, 0).apply {
+                        duration = 230L
+                        interpolator = android.view.animation.AccelerateInterpolator(1.4f)
+                        addUpdateListener { animation ->
+                            content.layoutParams = content.layoutParams.apply {
+                                height = animation.animatedValue as Int
+                            }
+                            content.alpha = 1f - animation.animatedFraction
+                        }
+                        addListener(object : android.animation.AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(animation: android.animation.Animator) {
+                                content.visibility = android.view.View.GONE
+                                content.layoutParams = content.layoutParams.apply {
+                                    height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                                }
+                                content.alpha = 1f
+                            }
+                        })
+                        start()
+                    }
+                }
+            }
+
             header.setOnClickListener {
-                val expanded = content.visibility != android.view.View.VISIBLE
-                content.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
+                val expanded = if (title == "Основные серверы") !mainExpanded else !turnExpanded
                 arrow.text = if (expanded) "⌃" else "⌄"
                 if (title == "Основные серверы") {
                     mainExpanded = expanded
-                    if (expanded) content.post { resizeExpandedList(nodesContainer) }
+                    animateContent(expanded, nodesContainer)
                 } else {
                     turnExpanded = expanded
-                    if (expanded) content.post { resizeExpandedList(wireGuardNodesContainer) }
+                    animateContent(expanded, wireGuardNodesContainer)
                 }
             }
             return panel
