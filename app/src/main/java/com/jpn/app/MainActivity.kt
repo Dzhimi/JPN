@@ -647,7 +647,7 @@ class MainActivity : Activity() {
         vpnButton = ImageButton(this).apply {
             contentDescription = "Включить или выключить VPN"
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(43), dp(43), dp(43), dp(43))
+            setPadding(dp(56), dp(56), dp(56), dp(56))
             setImageResource(R.drawable.jpn_power_symbol)
             imageTintList = android.content.res.ColorStateList.valueOf(
                 if (dark) 0xFFF0E8FF.toInt() else 0xFF51447F.toInt()
@@ -711,8 +711,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(92), 0, dp(8))
-            addView(vpnButton, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
+            setPadding(0, dp(36), 0, dp(8))
+            addView(vpnButton, LinearLayout.LayoutParams(dp(195), dp(195)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
             })
