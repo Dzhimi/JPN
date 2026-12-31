@@ -1209,8 +1209,8 @@ class MainActivity : Activity() {
             clipToPadding = false
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
-        // Let the scrolling content pass slightly underneath the fixed controls.
-        // The gradient below softly masks this overlap instead of creating a hard edge.
+        // Keep scrolling content below the fixed controls. A fade at its top edge
+        // softens the transition without allowing list rows behind the VPN button.
         pageContent.addView(scroll, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
@@ -1226,8 +1226,8 @@ class MainActivity : Activity() {
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                if (dark) intArrayOf(0x000B0D1D, 0xFF0B0D1D.toInt())
-                else intArrayOf(0x00F2EFFA, 0xFFF2EFFA.toInt())
+                if (dark) intArrayOf(0xFF0B0D1D.toInt(), 0x000B0D1D)
+                else intArrayOf(0xFFF0ECFA.toInt(), 0x00F0ECFA)
             )
         }
         pageContent.addView(topFade, android.widget.FrameLayout.LayoutParams(
@@ -1235,8 +1235,7 @@ class MainActivity : Activity() {
             dp(64)
         ))
         fixedTop.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-            val overlap = dp(34)
-            val top = (view.height - overlap).coerceAtLeast(0)
+            val top = view.height
             (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
                 topMargin = top
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
