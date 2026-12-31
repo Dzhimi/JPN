@@ -184,6 +184,8 @@ class MainActivity : Activity() {
     private var ordinaryNodeIndices: List<Int> = emptyList()
     private var wireGuardNodeIndices: List<Int> = emptyList()
     private lateinit var nodesHeader: TextView
+    private lateinit var mainServersSection: LinearLayout
+    private lateinit var turnServersSection: LinearLayout
     private lateinit var subscriptionAnnouncementView: TextView
     private lateinit var subscriptionTrafficView: TextView
     private lateinit var vpnButton: ImageButton
@@ -550,7 +552,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20), dp(12), dp(20), dp(88))
+            setPadding(dp(20), dp(40), dp(20), dp(88))
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
 
@@ -906,7 +908,7 @@ class MainActivity : Activity() {
             return panel
         }
 
-        val mainSection = makeSection(
+        mainServersSection = makeSection(
             "Основные серверы",
             "Выберите сервер из подписки",
             mainContent,
@@ -920,16 +922,16 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        val turnSection = makeSection(
+        turnServersSection = makeSection(
             "TURN серверы",
             "Подключение через VK Call · SRTP",
             turnContent,
             initiallyExpanded = false
         )
-        root.addView(mainSection, LinearLayout.LayoutParams(
+        root.addView(mainServersSection, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(12) })
-        root.addView(turnSection, LinearLayout.LayoutParams(
+        root.addView(turnServersSection, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(14) })
 
@@ -1955,6 +1957,9 @@ class MainActivity : Activity() {
         }
 
         nodesContainer.adapter = createNodesAdapter(ordinaryNodeIndices)
+        val hasServers = nodes.isNotEmpty()
+        if (::mainServersSection.isInitialized) mainServersSection.visibility = if (hasServers) android.view.View.VISIBLE else android.view.View.GONE
+        if (::turnServersSection.isInitialized) turnServersSection.visibility = if (hasServers) android.view.View.VISIBLE else android.view.View.GONE
         wireGuardNodesContainer.adapter = createNodesAdapter(wireGuardNodeIndices)
         ordinaryNodesHeader.visibility = if (ordinaryNodeIndices.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
         nodesContainer.visibility = if (ordinaryNodeIndices.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
