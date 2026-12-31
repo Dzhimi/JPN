@@ -909,11 +909,46 @@ class MainActivity : Activity() {
             content.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
             panel.addView(header, matchWidth())
             panel.addView(content, matchWidth())
+            fun resizeExpandedList(list: ListView) {
+                list.post {
+                    val adapter = list.adapter ?: return@post
+                    val availableWidth = list.width
+                    if (availableWidth <= 0) return@post
+                    if (adapter.count == 0) {
+                        list.layoutParams = list.layoutParams.apply { height = 0 }
+                        return@post
+                    }
+                    var contentHeight = 0
+                    for (index in 0 until adapter.count) {
+                        val row = adapter.getView(index, null, list)
+                        row.measure(
+                            android.view.View.MeasureSpec.makeMeasureSpec(
+                                availableWidth, android.view.View.MeasureSpec.EXACTLY
+                            ),
+                            android.view.View.MeasureSpec.makeMeasureSpec(
+                                0, android.view.View.MeasureSpec.UNSPECIFIED
+                            )
+                        )
+                        contentHeight += row.measuredHeight
+                    }
+                    contentHeight += list.dividerHeight * (adapter.count - 1).coerceAtLeast(0)
+                    list.layoutParams = list.layoutParams.apply {
+                        height = contentHeight.coerceAtMost(dp(220))
+                    }
+                }
+            }
+
             header.setOnClickListener {
                 val expanded = content.visibility != android.view.View.VISIBLE
                 content.visibility = if (expanded) android.view.View.VISIBLE else android.view.View.GONE
                 arrow.text = if (expanded) "⌃" else "⌄"
-                if (title == "Основные серверы") mainExpanded = expanded else turnExpanded = expanded
+                if (title == "Основные серверы") {
+                    mainExpanded = expanded
+                    if (expanded) content.post { resizeExpandedList(nodesContainer) }
+                } else {
+                    turnExpanded = expanded
+                    if (expanded) content.post { resizeExpandedList(wireGuardNodesContainer) }
+                }
             }
             return panel
         }
