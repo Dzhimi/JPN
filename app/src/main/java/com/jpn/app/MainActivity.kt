@@ -961,7 +961,7 @@ class MainActivity : Activity() {
                 setTextColor(glassTextColor())
                 minWidth = dp(28)
             }
-            val sectionIcon = ImageView(this).apply {
+            val sectionIcon = android.widget.ImageView(this).apply {
                 setImageDrawable(SectionIconDrawable(iconKind))
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 contentDescription = null
