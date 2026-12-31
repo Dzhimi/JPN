@@ -22,6 +22,9 @@ class AutoSubscriptionWorker(context: Context, params: WorkerParameters) : Corou
             Log.i(TAG, "Automatic subscription update is disabled")
             return Result.success()
         }
+        // A manual refresh or subscription change must win over an older
+        // background request that was already running when it was cancelled.
+        val lastUpdateAtStart = prefs.getLong(SubscriptionAutoUpdateActivity.KEY_LAST_UPDATE, 0L)
         if (com.jpn.app.vpn.TurnDiagnostics.isProcessRunning(applicationContext)) {
             Log.i(TAG, "Automatic subscription update deferred while TURN proxy is active")
             return Result.retry()
@@ -78,6 +81,18 @@ class AutoSubscriptionWorker(context: Context, params: WorkerParameters) : Corou
             val subscription = SubscriptionParser.decodeBody(cleaned)
             val nodes = SubscriptionParser.parseEntries(subscription, metadata)
             if (nodes.isEmpty()) throw IllegalStateException("No compatible servers in subscription")
+
+            // Do not let an in-flight worker overwrite a newer manual refresh,
+            // a changed subscription URL, or a setting that has since been disabled.
+            if (isStopped ||
+                !prefs.getBoolean(SubscriptionAutoUpdateActivity.KEY_ENABLED, true) ||
+                prefs.getString("subscription_url", null) != address ||
+                prefs.getLong(SubscriptionAutoUpdateActivity.KEY_LAST_UPDATE, 0L) != lastUpdateAtStart
+            ) {
+                Log.i(TAG, "Discarding stale automatic update; subscription state changed while downloading")
+                return Result.success()
+            }
+
             prefs.edit()
                 .putString("subscription_content", subscription)
                 .putString("subscription_name", title ?: runCatching { URL(address).host }.getOrNull())
