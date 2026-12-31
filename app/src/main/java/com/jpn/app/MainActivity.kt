@@ -1239,8 +1239,10 @@ class MainActivity : Activity() {
         ))
         fixedTop.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
             val top = view.height
+            // Reserve the entire fade area above the scroll viewport so the
+            // first row is fully readable in the resting position.
             (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                topMargin = top
+                topMargin = top + dp(64)
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             }.also { scroll.layoutParams = it }
             (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
