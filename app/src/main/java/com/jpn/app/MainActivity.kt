@@ -905,8 +905,9 @@ class MainActivity : Activity() {
             }
         }
 
-        var mainExpanded = true
-        var turnExpanded = false
+        val sectionPreferences = getSharedPreferences("jpn_settings", Context.MODE_PRIVATE)
+        var mainExpanded = sectionPreferences.getBoolean("main_servers_expanded", true)
+        var turnExpanded = sectionPreferences.getBoolean("turn_servers_expanded", false)
         fun makeSection(
             title: String,
             subtitle: String,
@@ -1089,9 +1090,11 @@ class MainActivity : Activity() {
                 arrow.text = if (expanded) "⌃" else "⌄"
                 if (title == "TUN серверы") {
                     mainExpanded = expanded
+                    sectionPreferences.edit().putBoolean("main_servers_expanded", expanded).apply()
                     animateContent(expanded, nodesContainer)
                 } else {
                     turnExpanded = expanded
+                    sectionPreferences.edit().putBoolean("turn_servers_expanded", expanded).apply()
                     animateContent(expanded, wireGuardNodesContainer)
                 }
             }
@@ -1103,7 +1106,7 @@ class MainActivity : Activity() {
             "Выберите сервер из подписки",
             mainContent,
             iconKind = "servers",
-            initiallyExpanded = true
+            initiallyExpanded = mainExpanded
         )
         val turnContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1118,7 +1121,7 @@ class MainActivity : Activity() {
             "Подключение через VK Call · SRTP",
             turnContent,
             iconKind = "vk",
-            initiallyExpanded = false
+            initiallyExpanded = turnExpanded
         )
         root.addView(mainServersSection, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
