@@ -2074,6 +2074,17 @@ class MainActivity : Activity() {
                     setPadding(dp(12), dp(9), dp(16), dp(9))
                     minimumHeight = dp(44)
 
+                    addView(TextView(this@MainActivity).apply {
+                        tag = "server_logo"
+                        gravity = Gravity.CENTER
+                        textSize = 20f
+                        setTextColor(android.graphics.Color.WHITE)
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.OVAL
+                            setColor(0xFF293650.toInt())
+                        }
+                    }, LinearLayout.LayoutParams(dp(42), dp(32)).apply { marginEnd = dp(12) })
+
                     val serverTexts = LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER_VERTICAL
@@ -2117,7 +2128,14 @@ class MainActivity : Activity() {
                     else -> ""
                 }
 
-                row.findViewWithTag<TextView>("server_name").text = name
+                val emojiPattern = Regex("""(?:[\\x{1F1E6}-\\x{1F1FF}]{2}|[0-9#*]\\uFE0F?\\u20E3|[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}](?:\\uFE0F|[\\x{1F3FB}-\\x{1F3FF}])?(?:\\u200D[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}]\\uFE0F?)*)""")
+                val emoji = if (isWireGuard) null else emojiPattern.find(name)
+                val displayName = if (emoji == null) name else name.removeRange(emoji.range).trim()
+                row.findViewWithTag<TextView>("server_logo").apply {
+                    visibility = if (isWireGuard) android.view.View.GONE else android.view.View.VISIBLE
+                    text = emoji?.value ?: "≡"
+                }
+                row.findViewWithTag<TextView>("server_name").text = displayName.ifBlank { name }
                 val connectionParameters = describeConnectionParameters(node)
                 row.findViewWithTag<TextView>("server_parameters").apply {
                     text = connectionParameters
