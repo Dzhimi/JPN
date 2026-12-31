@@ -42,6 +42,62 @@ import java.nio.charset.StandardCharsets
 /**
  * JPN MVP: HTTP(S) subscription import and Xray server selection.
  */
+private class SectionIconDrawable(private val kind: String) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.FILL
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        val save = canvas.save()
+        canvas.translate(b.left.toFloat(), b.top.toFloat())
+        canvas.scale(b.width() / 24f, b.height() / 24f)
+
+        if (kind == "servers") {
+            paint.color = 0xFF75A8FF.toInt()
+            canvas.drawRoundRect(2f, 2f, 22f, 7.5f, 2f, 2f, paint)
+            canvas.drawRoundRect(2f, 9.2f, 22f, 14.7f, 2f, 2f, paint)
+            canvas.drawRoundRect(2f, 16.4f, 22f, 21.9f, 2f, 2f, paint)
+            paint.color = 0xFF244A91.toInt()
+            canvas.drawCircle(17.2f, 4.75f, 1.05f, paint)
+            canvas.drawCircle(20f, 4.75f, 1.05f, paint)
+            canvas.drawCircle(17.2f, 11.95f, 1.05f, paint)
+            canvas.drawCircle(20f, 11.95f, 1.05f, paint)
+            canvas.drawCircle(17.2f, 19.15f, 1.05f, paint)
+            canvas.drawCircle(20f, 19.15f, 1.05f, paint)
+        } else {
+            paint.color = 0xFFF4F1FF.toInt()
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = 4.1f
+            val v = android.graphics.Path().apply {
+                moveTo(2.5f, 5f)
+                lineTo(8.1f, 18.3f)
+                quadTo(9.2f, 21f, 10.4f, 18.3f)
+                lineTo(16.1f, 5f)
+            }
+            canvas.drawPath(v, paint)
+            val k = android.graphics.Path().apply {
+                moveTo(13.2f, 5f)
+                lineTo(13.2f, 19f)
+                moveTo(13.2f, 13f)
+                lineTo(21.3f, 5f)
+                moveTo(13.2f, 13f)
+                lineTo(21.3f, 20f)
+            }
+            canvas.drawPath(k, paint)
+            paint.style = android.graphics.Paint.Style.FILL
+        }
+        canvas.restoreToCount(save)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(filter: android.graphics.ColorFilter?) { paint.colorFilter = filter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+}
+
 private class PowerSymbolDrawable(private val color: Int) : android.graphics.drawable.Drawable() {
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
@@ -865,6 +921,7 @@ class MainActivity : Activity() {
             title: String,
             subtitle: String,
             content: LinearLayout,
+            iconKind: String,
             initiallyExpanded: Boolean
         ): LinearLayout {
             val panel = LinearLayout(this).apply {
@@ -904,6 +961,14 @@ class MainActivity : Activity() {
                 setTextColor(glassTextColor())
                 minWidth = dp(28)
             }
+            val sectionIcon = ImageView(this).apply {
+                setImageDrawable(SectionIconDrawable(iconKind))
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                contentDescription = null
+            }
+            header.addView(sectionIcon, LinearLayout.LayoutParams(dp(34), dp(34)).apply {
+                marginEnd = dp(14)
+            })
             header.addView(labels, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             header.addView(arrow, LinearLayout.LayoutParams(dp(30), dp(42)))
             content.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
@@ -1047,6 +1112,7 @@ class MainActivity : Activity() {
             "Основные серверы",
             "Выберите сервер из подписки",
             mainContent,
+            iconKind = "servers",
             initiallyExpanded = true
         )
         val turnContent = LinearLayout(this).apply {
@@ -1061,6 +1127,7 @@ class MainActivity : Activity() {
             "TURN серверы",
             "Подключение через VK Call · SRTP",
             turnContent,
+            iconKind = "vk",
             initiallyExpanded = false
         )
         root.addView(mainServersSection, LinearLayout.LayoutParams(
