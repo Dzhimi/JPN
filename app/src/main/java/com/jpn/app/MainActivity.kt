@@ -608,7 +608,10 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(dp(20), dp(40), dp(20), 0)
-            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF090817.toInt(), 0xFF0B0D1D.toInt(), 0xFF11152D.toInt())
+            )
         }
 
         fun glassPanel(): android.graphics.drawable.Drawable {
@@ -719,7 +722,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             clipChildren = false
             clipToPadding = false
-            setPadding(0, dp(36), 0, dp(8))
+            setPadding(0, 0, 0, dp(8))
             addView(vpnButton, LinearLayout.LayoutParams(dp(195), dp(195)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(8)
@@ -1226,8 +1229,8 @@ class MainActivity : Activity() {
             importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                if (dark) intArrayOf(0xFF0B0D1D.toInt(), 0x000B0D1D)
-                else intArrayOf(0xFFF0ECFA.toInt(), 0x00F0ECFA)
+                if (dark) intArrayOf(0xFF11152D.toInt(), 0x0011152D)
+                else intArrayOf(0xFFE7EDFA.toInt(), 0x00E7EDFA)
             )
         }
         pageContent.addView(topFade, android.widget.FrameLayout.LayoutParams(
