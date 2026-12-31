@@ -1201,6 +1201,7 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(screen)
+        screen.post { appendSectionVisibilityDiagnostic("после buildScreen") }
         // Main screen controls are styled explicitly; do not let the global theme recolor them.
 
         // Re-apply the designed background.
@@ -1794,6 +1795,31 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun appendSectionVisibilityDiagnostic(stage: String) {
+        if (!::restoreDiagnosticView.isInitialized || !::mainServersSection.isInitialized ||
+            !::nodesContainer.isInitialized
+        ) return
+
+        fun visibilityName(view: android.view.View): String = when (view.visibility) {
+            android.view.View.VISIBLE -> "VISIBLE"
+            android.view.View.INVISIBLE -> "INVISIBLE"
+            else -> "GONE"
+        }
+
+        val mainContent = nodesContainer.parent as? android.view.View
+        val sectionContent = mainServersSection.getChildAt(1)
+        val contentHeight = sectionContent?.layoutParams?.height ?: -1
+        val contentAlpha = sectionContent?.alpha ?: -1f
+        val snapshot = "UI $stage: панель=${visibilityName(mainServersSection)}, " +
+            "контент=${sectionContent?.let { visibilityName(it) } ?: "нет"}, " +
+            "список=${visibilityName(nodesContainer)}, " +
+            "mainContent=${mainContent?.let { visibilityName(it) } ?: "нет"}, " +
+            "height=$contentHeight, alpha=$contentAlpha"
+        val current = restoreDiagnosticView.text?.toString().orEmpty()
+        restoreDiagnosticView.text = if (current.isBlank()) snapshot else "$current\\n$snapshot"
+        restoreDiagnosticView.visibility = android.view.View.VISIBLE
+    }
+
     private fun restoreSavedSubscription() {
         val saved = preferences.getString(KEY_SAVED_NODES, null)
         if (saved == null) {
@@ -1849,6 +1875,7 @@ class MainActivity : Activity() {
             }
 
             renderNodes()
+            nodesContainer.post { appendSectionVisibilityDiagnostic("после восстановления серверов") }
             val restoredWireGuardCount = nodes.count {
                 it.optString("protocol").equals("wireguard", ignoreCase = true)
             }
