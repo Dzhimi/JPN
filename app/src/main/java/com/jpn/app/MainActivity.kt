@@ -1091,7 +1091,11 @@ class MainActivity : Activity() {
                 val expanded = !expandedState
                 expandedState = expanded
                 arrow.text = if (expanded) "⌃" else "⌄"
-                sectionPreferences.edit().putBoolean(preferenceKey, expanded).commit()
+                val writeSucceeded = sectionPreferences.edit().putBoolean(preferenceKey, expanded).commit()
+                val savedValue = sectionPreferences.getBoolean(preferenceKey, !expanded)
+                restoreDiagnosticView.text =
+                    "Состояние " + title + ": нажато=" + expanded + ", запись=" + (if (writeSucceeded) "OK" else "ОШИБКА") + ", прочитано=" + savedValue
+                restoreDiagnosticView.visibility = android.view.View.VISIBLE
                 if (title == "TUN серверы") {
                     animateContent(expanded, nodesContainer)
                 } else {
@@ -1850,7 +1854,7 @@ class MainActivity : Activity() {
             }
             val protocols = savedProtocolSummary.entries.joinToString { "${it.key}: ${it.value}" }
             restoreDiagnosticView.text =
-                "Диагностика запуска: JSON=${array.length()}, WG в JSON=$savedWireGuardCount, WG после восстановления=$restoredWireGuardCount; протоколы: ${protocols.ifBlank { "нет" }}"
+                "Диагностика запуска: TUN pref=${getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).getBoolean("main_servers_expanded", true)}, TURN pref=${getSharedPreferences("jpn_settings", Context.MODE_PRIVATE).getBoolean("turn_servers_expanded", false)}; JSON=${array.length()}, WG в JSON=$savedWireGuardCount, WG после восстановления=$restoredWireGuardCount; протоколы: ${protocols.ifBlank { "нет" }}"
             restoreDiagnosticView.visibility = android.view.View.VISIBLE
         } catch (error: Exception) {
             nodes.clear()
