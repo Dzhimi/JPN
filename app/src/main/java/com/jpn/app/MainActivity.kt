@@ -1091,7 +1091,7 @@ class MainActivity : Activity() {
                 val expanded = !expandedState
                 expandedState = expanded
                 arrow.text = if (expanded) "⌃" else "⌄"
-                sectionPreferences.edit().putBoolean(preferenceKey, expanded).apply()
+                sectionPreferences.edit().putBoolean(preferenceKey, expanded).commit()
                 if (title == "TUN серверы") {
                     animateContent(expanded, nodesContainer)
                 } else {
