@@ -1085,9 +1085,9 @@ class MainActivity : Activity() {
             }
 
             header.setOnClickListener {
-                val expanded = if (title == "Основные серверы") !mainExpanded else !turnExpanded
+                val expanded = if (title == "TUN серверы") !mainExpanded else !turnExpanded
                 arrow.text = if (expanded) "⌃" else "⌄"
-                if (title == "Основные серверы") {
+                if (title == "TUN серверы") {
                     mainExpanded = expanded
                     animateContent(expanded, nodesContainer)
                 } else {
@@ -1099,7 +1099,7 @@ class MainActivity : Activity() {
         }
 
         mainServersSection = makeSection(
-            "Основные серверы",
+            "TUN серверы",
             "Выберите сервер из подписки",
             mainContent,
             iconKind = "servers",
