@@ -1204,16 +1204,47 @@ class MainActivity : Activity() {
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         ))
-        val pageContent = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        val pageContent = android.widget.FrameLayout(this).apply {
+            clipChildren = false
+            clipToPadding = false
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
-        pageContent.addView(fixedTop, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        // Let the scrolling content pass slightly underneath the fixed controls.
+        // The gradient below softly masks this overlap instead of creating a hard edge.
+        pageContent.addView(scroll, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        pageContent.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        pageContent.addView(fixedTop, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP
         ))
+        val topFade = android.view.View(this).apply {
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                if (dark) intArrayOf(0x000B0D1D, 0xFF0B0D1D.toInt())
+                else intArrayOf(0x00F2EFFA, 0xFFF2EFFA.toInt())
+            )
+        }
+        pageContent.addView(topFade, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            dp(64)
+        ))
+        fixedTop.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+            val overlap = dp(34)
+            val top = (view.height - overlap).coerceAtLeast(0)
+            (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+                topMargin = top
+                height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            }.also { scroll.layoutParams = it }
+            (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+                topMargin = top
+            }.also { topFade.layoutParams = it }
+        }
         screen.addView(pageContent, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
