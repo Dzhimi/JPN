@@ -1816,7 +1816,7 @@ class MainActivity : Activity() {
             "mainContent=${mainContent?.let { visibilityName(it) } ?: "нет"}, " +
             "height=$contentHeight, alpha=$contentAlpha"
         val current = restoreDiagnosticView.text?.toString().orEmpty()
-        restoreDiagnosticView.text = if (current.isBlank()) snapshot else "$current\\n$snapshot"
+        restoreDiagnosticView.text = if (current.isBlank()) snapshot else "$current\n$snapshot"
         restoreDiagnosticView.visibility = android.view.View.VISIBLE
     }
 
