@@ -979,7 +979,12 @@ class MainActivity : Activity() {
                                     content.alpha = animation.animatedFraction
                                 }
                                 addListener(object : android.animation.AnimatorListenerAdapter() {
+                                    private var cancelled = false
+                                    override fun onAnimationCancel(animation: android.animation.Animator) {
+                                        cancelled = true
+                                    }
                                     override fun onAnimationEnd(animation: android.animation.Animator) {
+                                        if (cancelled) return
                                         content.layoutParams = content.layoutParams.apply {
                                             height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                                         }
@@ -1006,7 +1011,12 @@ class MainActivity : Activity() {
                             content.alpha = 1f - animation.animatedFraction
                         }
                         addListener(object : android.animation.AnimatorListenerAdapter() {
+                            private var cancelled = false
+                            override fun onAnimationCancel(animation: android.animation.Animator) {
+                                cancelled = true
+                            }
                             override fun onAnimationEnd(animation: android.animation.Animator) {
+                                if (cancelled) return
                                 content.visibility = android.view.View.GONE
                                 content.layoutParams = content.layoutParams.apply {
                                     height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
