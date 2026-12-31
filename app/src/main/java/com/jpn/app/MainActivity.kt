@@ -188,6 +188,7 @@ class MainActivity : Activity() {
     private lateinit var turnServersSection: LinearLayout
     private lateinit var subscriptionAnnouncementView: TextView
     private lateinit var subscriptionTrafficView: TextView
+    private lateinit var restoreDiagnosticView: TextView
     private lateinit var vpnButton: ImageButton
     private lateinit var refreshSubscriptionButton: ImageButton
     private lateinit var pingButton: ImageButton
@@ -788,6 +789,14 @@ class MainActivity : Activity() {
             }
         }
 
+        restoreDiagnosticView = TextView(this).apply {
+            text = "Диагностика восстановления: ожидание"
+            textSize = 11f
+            setTextColor(mutedTextColor())
+            setPadding(dp(2), dp(4), dp(2), dp(4))
+            visibility = android.view.View.GONE
+        }
+
         val subscriptionPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassPanel()
@@ -796,6 +805,7 @@ class MainActivity : Activity() {
             addView(nodesHeader, matchWidth())
             addView(subscriptionAnnouncementView, matchWidth())
             addView(subscriptionTrafficView, matchWidth())
+            addView(restoreDiagnosticView, matchWidth())
             addView(pingAndManagementRow, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44)
             ))
@@ -1594,9 +1604,26 @@ class MainActivity : Activity() {
     }
 
     private fun restoreSavedSubscription() {
-        val saved = preferences.getString(KEY_SAVED_NODES, null) ?: return
-        runCatching {
+        val saved = preferences.getString(KEY_SAVED_NODES, null)
+        if (saved == null) {
+            restoreDiagnosticView.text = "Диагностика: сохранённый список отсутствует"
+            restoreDiagnosticView.visibility = android.view.View.VISIBLE
+            return
+        }
+
+        try {
             val array = JSONArray(saved)
+            var savedWireGuardCount = 0
+            val savedProtocolSummary = linkedMapOf<String, Int>()
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val protocol = item.optString("protocol").ifBlank { "(пусто)" }
+                savedProtocolSummary[protocol] = (savedProtocolSummary[protocol] ?: 0) + 1
+                if (protocol.equals("wireguard", ignoreCase = true)) {
+                    savedWireGuardCount++
+                }
+            }
+
             nodes.clear()
             for (i in 0 until array.length()) {
                 array.optJSONObject(i)?.let { nodes.add(JSONObject(it.toString())) }
@@ -1631,6 +1658,19 @@ class MainActivity : Activity() {
             }
 
             renderNodes()
+            val restoredWireGuardCount = nodes.count {
+                it.optString("protocol").equals("wireguard", ignoreCase = true)
+            }
+            val protocols = savedProtocolSummary.entries.joinToString { "${it.key}: ${it.value}" }
+            restoreDiagnosticView.text =
+                "Диагностика запуска: JSON=${array.length()}, WG в JSON=$savedWireGuardCount, WG после восстановления=$restoredWireGuardCount; протоколы: ${protocols.ifBlank { "нет" }}"
+            restoreDiagnosticView.visibility = android.view.View.VISIBLE
+        } catch (error: Exception) {
+            nodes.clear()
+            renderNodes()
+            restoreDiagnosticView.text =
+                "Ошибка восстановления списка: ${error.javaClass.simpleName}: ${error.message ?: "без описания"}"
+            restoreDiagnosticView.visibility = android.view.View.VISIBLE
         }
     }
 
