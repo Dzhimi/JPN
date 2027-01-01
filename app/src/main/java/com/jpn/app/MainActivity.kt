@@ -215,57 +215,21 @@ private class AmbientGradientBackgroundDrawable : android.graphics.drawable.Draw
 
     override fun draw(canvas: android.graphics.Canvas) {
         val b = bounds
-        val w = b.width().toFloat()
-        val h = b.height().toFloat()
-        if (w <= 0f || h <= 0f) return
+        if (b.width() <= 0 || b.height() <= 0) return
 
         paint.style = android.graphics.Paint.Style.FILL
+        // One continuous vertical gradient: a restrained violet-blue tone
+        // rises from the bottom and smoothly dissolves into deep navy above.
         paint.shader = android.graphics.LinearGradient(
-            b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(),
+            b.left.toFloat(), b.bottom.toFloat(),
+            b.left.toFloat(), b.top.toFloat(),
             intArrayOf(
-                0xFF090817.toInt(),
+                0xFF292044.toInt(),
+                0xFF1B1B39.toInt(),
                 0xFF111329.toInt(),
-                0xFF0B0D1D.toInt()
+                0xFF090817.toInt()
             ),
-            floatArrayOf(0f, 0.52f, 1f),
-            android.graphics.Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(b, paint)
-
-        // Soft blue-violet light pools near the edges keep the center calm
-        // and preserve contrast behind the VPN button and glass server panels.
-        paint.shader = android.graphics.RadialGradient(
-            b.left + w * 0.04f, b.top + h * 0.20f, w * 0.78f,
-            intArrayOf(
-                0x443B4D9D,
-                0x222D397B,
-                0x000D1028
-            ),
-            floatArrayOf(0f, 0.48f, 1f),
-            android.graphics.Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(b, paint)
-
-        paint.shader = android.graphics.RadialGradient(
-            b.left + w * 0.98f, b.top + h * 0.76f, w * 0.72f,
-            intArrayOf(
-                0x443E287E,
-                0x222A205F,
-                0x000D1028
-            ),
-            floatArrayOf(0f, 0.50f, 1f),
-            android.graphics.Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(b, paint)
-
-        paint.shader = android.graphics.RadialGradient(
-            b.left + w * 0.52f, b.top + h * 0.48f, w * 0.60f,
-            intArrayOf(
-                0x101F2D68,
-                0x080F183B,
-                0x00090B1B
-            ),
-            null,
+            floatArrayOf(0f, 0.38f, 0.72f, 1f),
             android.graphics.Shader.TileMode.CLAMP
         )
         canvas.drawRect(b, paint)
