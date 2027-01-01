@@ -2885,21 +2885,30 @@ class MainActivity : Activity() {
             running -> "connected"
             else -> "disconnected"
         }
-        val symbolColor = 0xFFF0EAFE.toInt()
+        val symbolColor = when (state) {
+            "connected" -> 0xFFFFFFFF.toInt()
+            "connecting" -> 0xFFF7EFFF.toInt()
+            else -> 0xFFB8AED8.toInt()
+        }
         val centerColor = when (state) {
-            "connecting" -> 0xE65B478D.toInt()
-            "connected" -> 0xDC514080.toInt()
-            else -> 0xD13A315F.toInt()
+            "connecting" -> 0xF07855B0.toInt()
+            "connected" -> 0xF08B63D8.toInt()
+            else -> 0x883A315F.toInt()
         }
         val edgeColor = when (state) {
-            "connecting" -> 0xB9271D48.toInt()
-            "connected" -> 0xB91F193B.toInt()
-            else -> 0xB91C1940.toInt()
+            "connecting" -> 0xE33C2B68.toInt()
+            "connected" -> 0xE52D2458.toInt()
+            else -> 0x771C1940.toInt()
+        }
+        val outerColor = when (state) {
+            "connected" -> 0xCC17132F.toInt()
+            "connecting" -> 0xBB17132F.toInt()
+            else -> 0x66100D25.toInt()
         }
         val borderColor = when (state) {
-            "connecting" -> 0xFFE0BFFF.toInt()
-            "connected" -> 0xFFD0A8FF.toInt()
-            else -> 0xAA9C79D8.toInt()
+            "connecting" -> 0xFFFFD6FF.toInt()
+            "connected" -> 0xFFFFC5FF.toInt()
+            else -> 0x667F70A8.toInt()
         }
 
         vpnButton.setImageResource(R.drawable.jpn_power_symbol)
@@ -2907,11 +2916,17 @@ class MainActivity : Activity() {
         vpnButton.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT)
-            setGradientCenter(0.36f, 0.30f)
+            setGradientCenter(0.34f, 0.28f)
             setGradientRadius(dp(112).toFloat())
-            setColors(intArrayOf(centerColor, edgeColor, 0x99100D25.toInt()))
-            setStroke(dp(1), borderColor)
+            setColors(intArrayOf(centerColor, edgeColor, outerColor))
+            setStroke(if (state == "disconnected") dp(1) else dp(2), borderColor)
         }
+        vpnButton.alpha = 1f
+        vpnButton.elevation = dp(when (state) {
+            "connected" -> 16
+            "connecting" -> 13
+            else -> 4
+        }).toFloat()
         vpnButton.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         vpnButton.clipToOutline = true
 
