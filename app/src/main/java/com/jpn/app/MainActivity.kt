@@ -517,6 +517,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         isVisible = true
+        if (::vpnButton.isInitialized) refreshVpnState()
         val currentDarkTheme = JpnTheme.isDark(this)
         if (currentDarkTheme != appliedDarkTheme) {
             recreate()
@@ -530,6 +531,15 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         isVisible = false
+        vpnButtonPulseAnimator?.cancel()
+        vpnButtonPulseAnimator = null
+        connectingBeamDrawable?.stop()
+        connectingBeamDrawable = null
+        if (::vpnButton.isInitialized) {
+            vpnButton.foreground = null
+            vpnButton.scaleX = 1f
+            vpnButton.scaleY = 1f
+        }
         super.onPause()
     }
 
@@ -2864,29 +2874,93 @@ class MainActivity : Activity() {
     }
 
     private var connectingBeamDrawable: ConnectingBeamDrawable? = null
+    private var vpnButtonPulseAnimator: android.animation.ValueAnimator? = null
+    private var vpnButtonAnimationState: String = ""
 
     private fun updateVpnButtonAppearance(running: Boolean, connecting: Boolean = false) {
         if (!::vpnButton.isInitialized) return
-        val backgroundColor = if (running) 0xFF7565B8.toInt() else 0xFF211B3D.toInt()
+
+        val state = when {
+            connecting -> "connecting"
+            running -> "connected"
+            else -> "disconnected"
+        }
         val symbolColor = 0xFFF0EAFE.toInt()
+        val centerColor = when (state) {
+            "connecting" -> 0xE65B478D.toInt()
+            "connected" -> 0xDC514080.toInt()
+            else -> 0xD13A315F.toInt()
+        }
+        val edgeColor = when (state) {
+            "connecting" -> 0xB9271D48.toInt()
+            "connected" -> 0xB91F193B.toInt()
+            else -> 0xB91C1940.toInt()
+        }
+        val borderColor = when (state) {
+            "connecting" -> 0xFFE0BFFF.toInt()
+            "connected" -> 0xFFD0A8FF.toInt()
+            else -> 0xAA9C79D8.toInt()
+        }
+
         vpnButton.setImageResource(R.drawable.jpn_power_symbol)
         vpnButton.imageTintList = android.content.res.ColorStateList.valueOf(symbolColor)
         vpnButton.background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
-            setColor(backgroundColor)
+            setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT)
+            setGradientCenter(0.36f, 0.30f)
+            setGradientRadius(dp(112).toFloat())
+            setColors(intArrayOf(centerColor, edgeColor, 0x99100D25.toInt()))
+            setStroke(dp(1), borderColor)
         }
         vpnButton.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
         vpnButton.clipToOutline = true
 
         if (connecting) {
             if (connectingBeamDrawable == null) {
-                connectingBeamDrawable = ConnectingBeamDrawable(symbolColor)
+                connectingBeamDrawable = ConnectingBeamDrawable(0xFFEAD8FF.toInt())
             }
             vpnButton.foreground = connectingBeamDrawable
         } else {
             connectingBeamDrawable?.stop()
             connectingBeamDrawable = null
             vpnButton.foreground = null
+        }
+
+        if (vpnButtonAnimationState != state || vpnButtonPulseAnimator == null) {
+            vpnButtonPulseAnimator?.cancel()
+            vpnButton.scaleX = 1f
+            vpnButton.scaleY = 1f
+            vpnButtonAnimationState = state
+
+            val peakScale = when (state) {
+                "connecting" -> 1.028f
+                "connected" -> 1.038f
+                else -> 1.014f
+            }
+            val baseElevation = dp(8).toFloat()
+            val peakElevation = when (state) {
+                "connecting" -> dp(17).toFloat()
+                "connected" -> dp(15).toFloat()
+                else -> dp(10).toFloat()
+            }
+            vpnButtonPulseAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = when (state) {
+                    "connecting" -> 1050L
+                    "connected" -> 1750L
+                    else -> 2600L
+                }
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                repeatMode = android.animation.ValueAnimator.REVERSE
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                addUpdateListener { animation ->
+                    val fraction = animation.animatedValue as Float
+                    val scale = 1f + (peakScale - 1f) * fraction
+                    vpnButton.scaleX = scale
+                    vpnButton.scaleY = scale
+                    vpnButton.elevation = baseElevation + (peakElevation - baseElevation) * fraction
+                }
+                start()
+            }
         }
     }
 
