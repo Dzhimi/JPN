@@ -189,6 +189,96 @@ private class ConnectingBeamDrawable(
     override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
 
+private class TechNetworkBackgroundDrawable(
+    private val density: Float
+) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val nodes = arrayOf(
+        floatArrayOf(0.06f, 0.10f), floatArrayOf(0.28f, 0.06f),
+        floatArrayOf(0.48f, 0.17f), floatArrayOf(0.76f, 0.08f),
+        floatArrayOf(0.94f, 0.22f), floatArrayOf(0.14f, 0.34f),
+        floatArrayOf(0.39f, 0.39f), floatArrayOf(0.64f, 0.31f),
+        floatArrayOf(0.87f, 0.43f), floatArrayOf(0.04f, 0.61f),
+        floatArrayOf(0.27f, 0.69f), floatArrayOf(0.53f, 0.59f),
+        floatArrayOf(0.78f, 0.72f), floatArrayOf(0.98f, 0.64f),
+        floatArrayOf(0.13f, 0.91f), floatArrayOf(0.42f, 0.84f),
+        floatArrayOf(0.68f, 0.94f), floatArrayOf(0.91f, 0.88f)
+    )
+    private val links = arrayOf(
+        intArrayOf(0, 1), intArrayOf(1, 2), intArrayOf(2, 3), intArrayOf(3, 4),
+        intArrayOf(0, 5), intArrayOf(1, 5), intArrayOf(1, 6), intArrayOf(2, 6),
+        intArrayOf(2, 7), intArrayOf(3, 7), intArrayOf(3, 8), intArrayOf(4, 8),
+        intArrayOf(5, 6), intArrayOf(6, 7), intArrayOf(7, 8),
+        intArrayOf(5, 9), intArrayOf(5, 10), intArrayOf(6, 10), intArrayOf(6, 11),
+        intArrayOf(7, 11), intArrayOf(7, 12), intArrayOf(8, 12), intArrayOf(8, 13),
+        intArrayOf(9, 10), intArrayOf(10, 11), intArrayOf(11, 12), intArrayOf(12, 13),
+        intArrayOf(9, 14), intArrayOf(10, 14), intArrayOf(10, 15), intArrayOf(11, 15),
+        intArrayOf(11, 16), intArrayOf(12, 16), intArrayOf(12, 17), intArrayOf(13, 17),
+        intArrayOf(14, 15), intArrayOf(15, 16), intArrayOf(16, 17)
+    )
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        val w = b.width().toFloat()
+        val h = b.height().toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.shader = android.graphics.LinearGradient(
+            0f, 0f, w, h,
+            intArrayOf(0xFF080B19.toInt(), 0xFF10132B.toInt(), 0xFF090B1B.toInt()),
+            null,
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(b, paint)
+        paint.shader = null
+
+        paint.shader = android.graphics.RadialGradient(
+            w * 0.08f, h * 0.18f, w * 0.72f,
+            intArrayOf(0x332D4D9A, 0x112A3678, 0x000D1028),
+            null,
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(b, paint)
+        paint.shader = android.graphics.RadialGradient(
+            w * 0.92f, h * 0.78f, w * 0.66f,
+            intArrayOf(0x332E1D70, 0x11231A58, 0x000D1028),
+            null,
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(b, paint)
+        paint.shader = null
+
+        canvas.save()
+        canvas.translate(b.left.toFloat(), b.top.toFloat())
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = 0.8f * density
+        for ((index, link) in links.withIndex()) {
+            val from = nodes[link[0]]
+            val to = nodes[link[1]]
+            paint.color = if (index % 3 == 0) 0x3D8D83E8 else 0x315A83C8
+            canvas.drawLine(from[0] * w, from[1] * h, to[0] * w, to[1] * h, paint)
+        }
+
+        paint.style = android.graphics.Paint.Style.FILL
+        for ((index, node) in nodes.withIndex()) {
+            val x = node[0] * w
+            val y = node[1] * h
+            val radius = if (index % 4 == 0) 2.2f else 1.5f
+            paint.color = 0x188F8AFF
+            canvas.drawCircle(x, y, radius * 3.8f * density, paint)
+            paint.color = if (index % 3 == 0) 0xA58F8BFF.toInt() else 0x8B6E9FE8.toInt()
+            canvas.drawCircle(x, y, radius * density, paint)
+        }
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(filter: android.graphics.ColorFilter?) { paint.colorFilter = filter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
+}
+
 class MainActivity : Activity() {
 
     companion object {
@@ -579,23 +669,8 @@ class MainActivity : Activity() {
         // The approved 1.5.2 main-screen design is dark regardless of Android's system theme.
         val dark = true
         val screen = android.widget.FrameLayout(this).apply {
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                if (dark) intArrayOf(0xFF090817.toInt(), 0xFF11152D.toInt(), 0xFF080B1B.toInt())
-                else intArrayOf(0xFFF0ECFA.toInt(), 0xFFE7EDFA.toInt(), 0xFFF8F7FC.toInt())
-            )
+            background = TechNetworkBackgroundDrawable(resources.displayMetrics.density)
         }
-
-        // A centered, low-opacity owl creates the continuous background layer.
-        val owlBackground = android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.jpn)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            alpha = 0.38f
-            contentDescription = null
-        }
-        screen.addView(owlBackground, android.widget.FrameLayout.LayoutParams(
-            dp(320), dp(320), Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        ).apply { topMargin = dp(38) })
 
         val scroll = ScrollView(this).apply {
             isFillViewport = false
@@ -618,10 +693,7 @@ class MainActivity : Activity() {
             clipChildren = false
             clipToPadding = false
             setPadding(dp(20), dp(40), dp(20), 0)
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF090817.toInt(), 0xFF0B0D1D.toInt(), 0xFF11152D.toInt())
-            )
+            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
 
         fun glassPanel(): android.graphics.drawable.Drawable {
@@ -1267,12 +1339,8 @@ class MainActivity : Activity() {
         screen.post { appendSectionVisibilityDiagnostic("после buildScreen") }
         // Main screen controls are styled explicitly; do not let the global theme recolor them.
 
-        // Re-apply the designed background.
-        screen.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if (dark) intArrayOf(0xFF090817.toInt(), 0xFF11152D.toInt(), 0xFF080B1B.toInt())
-            else intArrayOf(0xFFF0ECFA.toInt(), 0xFFE7EDFA.toInt(), 0xFFF8F7FC.toInt())
-        )
+        // Keep the same static network artwork behind both fixed and scrolling content.
+        screen.background = TechNetworkBackgroundDrawable(resources.displayMetrics.density)
         window.statusBarColor = if (dark) 0xFF090817.toInt() else 0xFFF0ECFA.toInt()
         window.navigationBarColor = if (dark) 0xFF080B1B.toInt() else 0xFFF8F7FC.toInt()
         window.decorView.systemUiVisibility = if (dark) 0 else
