@@ -662,7 +662,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(20), 0, dp(20), dp(88))
+            // Keep the first row below the fade at rest, while allowing
+            // scrolled rows to pass behind the fade overlay.
+            setPadding(dp(20), dp(64), dp(20), dp(88))
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
         val fixedTop = LinearLayout(this).apply {
@@ -1312,9 +1314,9 @@ class MainActivity : Activity() {
             // Keep the viewport flush with the fixed controls. The fade is a
             // transparent overlay on the scrolling content, not an extra gap.
             (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                // Begin scrolling only after the fade band, so the first visible
-                // row is crisp rather than already dimmed by the transition.
-                topMargin = top + dp(64)
+                // Let scrolling content pass behind the fade overlay.
+                // The root's top padding keeps the first row crisp at rest.
+                topMargin = top
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             }.also { scroll.layoutParams = it }
             (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
