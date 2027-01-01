@@ -1000,7 +1000,17 @@ class MainActivity : Activity() {
                 setPadding(dp(16), dp(14), dp(16), dp(14))
                 isClickable = true
                 isFocusable = true
-                background = selectableItemBackground()
+                // Match the rounded glass panel: the pressed ripple is clipped
+                // by an oval-corner mask instead of the default rectangular one.
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x44FFFFFF),
+                    null,
+                    android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                        cornerRadius = dp(24).toFloat()
+                        setColor(android.graphics.Color.WHITE)
+                    }
+                )
             }
             val labels = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1024,6 +1034,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setTextColor(glassTextColor())
                 minWidth = dp(28)
+                includeFontPadding = false
             }
             val sectionIcon = android.widget.ImageView(this).apply {
                 setImageDrawable(SectionIconDrawable(iconKind))
@@ -1034,7 +1045,7 @@ class MainActivity : Activity() {
                 marginEnd = dp(14)
             })
             header.addView(labels, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            header.addView(arrow, LinearLayout.LayoutParams(dp(30), dp(42)))
+            header.addView(arrow, LinearLayout.LayoutParams(dp(30), LinearLayout.LayoutParams.MATCH_PARENT))
             content.visibility = if (initiallyExpanded) android.view.View.VISIBLE else android.view.View.GONE
             panel.addView(header, matchWidth())
             panel.addView(content, matchWidth())
@@ -1283,14 +1294,30 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.TOP
         ))
+        val topFade = android.view.View(this).apply {
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF111329.toInt(), 0xCC111329.toInt(), 0x00111329)
+            )
+        }
+        pageContent.addView(topFade, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            dp(64)
+        ))
         fixedTop.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
             val top = view.height
-            // Start the scrolling area exactly at the bottom of the fixed area:
-            // no extra fade band, no overlap, and no visible horizontal seam.
+            // Keep the viewport flush with the fixed controls. The fade is a
+            // transparent overlay on the scrolling content, not an extra gap.
             (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
                 topMargin = top
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             }.also { scroll.layoutParams = it }
+            (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+                topMargin = top
+            }.also { topFade.layoutParams = it }
         }
         screen.addView(pageContent, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
