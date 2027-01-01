@@ -1312,7 +1312,9 @@ class MainActivity : Activity() {
             // Keep the viewport flush with the fixed controls. The fade is a
             // transparent overlay on the scrolling content, not an extra gap.
             (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                topMargin = top
+                // Begin scrolling only after the fade band, so the first visible
+                // row is crisp rather than already dimmed by the transition.
+                topMargin = top + dp(64)
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             }.also { scroll.layoutParams = it }
             (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
