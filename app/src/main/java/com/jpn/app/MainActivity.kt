@@ -210,38 +210,6 @@ private class TopFadeFrameLayout(
     }
 }
 
-private class AmbientGradientBackgroundDrawable : android.graphics.drawable.Drawable() {
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-
-    override fun draw(canvas: android.graphics.Canvas) {
-        val b = bounds
-        if (b.width() <= 0 || b.height() <= 0) return
-
-        paint.style = android.graphics.Paint.Style.FILL
-        // One continuous vertical gradient: a restrained violet-blue tone
-        // rises from the bottom and smoothly dissolves into deep navy above.
-        paint.shader = android.graphics.LinearGradient(
-            b.left.toFloat(), b.bottom.toFloat(),
-            b.left.toFloat(), b.top.toFloat(),
-            intArrayOf(
-                0xFF292044.toInt(),
-                0xFF1B1B39.toInt(),
-                0xFF111329.toInt(),
-                0xFF090817.toInt()
-            ),
-            floatArrayOf(0f, 0.38f, 0.72f, 1f),
-            android.graphics.Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(b, paint)
-        paint.shader = null
-    }
-
-    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
-    override fun setColorFilter(filter: android.graphics.ColorFilter?) { paint.colorFilter = filter }
-    @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = android.graphics.PixelFormat.OPAQUE
-}
-
 class MainActivity : Activity() {
 
     companion object {
@@ -632,7 +600,7 @@ class MainActivity : Activity() {
         // The approved 1.5.2 main-screen design is dark regardless of Android's system theme.
         val dark = true
         val screen = android.widget.FrameLayout(this).apply {
-            background = AmbientGradientBackgroundDrawable()
+            background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@MainActivity, R.drawable.main_background)
         }
 
         val scroll = ScrollView(this).apply {
@@ -1307,7 +1275,7 @@ class MainActivity : Activity() {
         // Main screen controls are styled explicitly; do not let the global theme recolor them.
 
         // Keep the same static network artwork behind both fixed and scrolling content.
-        screen.background = AmbientGradientBackgroundDrawable()
+        screen.background = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@MainActivity, R.drawable.main_background)
         window.statusBarColor = if (dark) 0xFF090817.toInt() else 0xFFF0ECFA.toInt()
         window.navigationBarColor = if (dark) 0xFF080B1B.toInt() else 0xFFF8F7FC.toInt()
         window.decorView.systemUiVisibility = if (dark) 0 else
