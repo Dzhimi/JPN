@@ -1268,12 +1268,12 @@ class MainActivity : Activity() {
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         ))
         val pageContent = android.widget.FrameLayout(this).apply {
-            clipChildren = false
-            clipToPadding = false
+            // The scroll viewport is physically clipped to its own area. It must
+            // never draw beneath the fixed controls while the list is moving.
+            clipChildren = true
+            clipToPadding = true
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
-        // Keep scrolling content below the fixed controls. A fade at its top edge
-        // softens the transition without allowing list rows behind the VPN button.
         pageContent.addView(scroll, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
@@ -1283,31 +1283,14 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.TOP
         ))
-        val topFade = android.view.View(this).apply {
-            isClickable = false
-            isFocusable = false
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                if (dark) intArrayOf(0xFF11152D.toInt(), 0x0011152D)
-                else intArrayOf(0xFFE7EDFA.toInt(), 0x00E7EDFA)
-            )
-        }
-        pageContent.addView(topFade, android.widget.FrameLayout.LayoutParams(
-            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-            dp(64)
-        ))
         fixedTop.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
             val top = view.height
-            // Reserve the entire fade area above the scroll viewport so the
-            // first row is fully readable in the resting position.
+            // Start the scrolling area exactly at the bottom of the fixed area:
+            // no extra fade band, no overlap, and no visible horizontal seam.
             (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                topMargin = top + dp(64)
+                topMargin = top
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             }.also { scroll.layoutParams = it }
-            (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                topMargin = top
-            }.also { topFade.layoutParams = it }
         }
         screen.addView(pageContent, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
