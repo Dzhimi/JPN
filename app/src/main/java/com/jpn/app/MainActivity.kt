@@ -2952,11 +2952,15 @@ class MainActivity : Activity() {
                 "connected" -> 1.038f
                 else -> 1.014f
             }
-            val baseElevation = dp(8).toFloat()
+            val baseElevation = dp(when (state) {
+                "connected" -> 12
+                "connecting" -> 9
+                else -> 2
+            }).toFloat()
             val peakElevation = when (state) {
-                "connecting" -> dp(17).toFloat()
-                "connected" -> dp(15).toFloat()
-                else -> dp(10).toFloat()
+                "connecting" -> dp(19).toFloat()
+                "connected" -> dp(22).toFloat()
+                else -> dp(4).toFloat()
             }
             vpnButtonPulseAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = when (state) {
