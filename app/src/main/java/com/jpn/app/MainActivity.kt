@@ -189,6 +189,27 @@ private class ConnectingBeamDrawable(
     override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
 
+private class TopFadeFrameLayout(
+    context: android.content.Context,
+    private val fadeHeight: Int
+) : android.widget.FrameLayout(context) {
+    private val maskPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        shader = android.graphics.LinearGradient(
+            0f, 0f, 0f, fadeHeight.toFloat(),
+            0x00000000, 0xFF000000.toInt(),
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+    }
+
+    override fun dispatchDraw(canvas: android.graphics.Canvas) {
+        val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+        super.dispatchDraw(canvas)
+        canvas.drawRect(0f, 0f, width.toFloat(), fadeHeight.toFloat(), maskPaint)
+        canvas.restoreToCount(layer)
+    }
+}
+
 private class AmbientGradientBackgroundDrawable : android.graphics.drawable.Drawable() {
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
 
@@ -1287,7 +1308,16 @@ class MainActivity : Activity() {
             clipToPadding = true
             background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         }
-        pageContent.addView(scroll, android.widget.FrameLayout.LayoutParams(
+        val fadingContent = TopFadeFrameLayout(this, dp(64)).apply {
+            clipChildren = true
+            clipToPadding = true
+            background = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        }
+        fadingContent.addView(scroll, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        pageContent.addView(fadingContent, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
@@ -1296,32 +1326,13 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.TOP
         ))
-        val topFade = android.view.View(this).apply {
-            isClickable = false
-            isFocusable = false
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF111329.toInt(), 0xCC111329.toInt(), 0x00111329)
-            )
-        }
-        pageContent.addView(topFade, android.widget.FrameLayout.LayoutParams(
-            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-            dp(64)
-        ))
         fixedTop.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
             val top = view.height
-            // Keep the viewport flush with the fixed controls. The fade is a
-            // transparent overlay on the scrolling content, not an extra gap.
-            (scroll.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                // Let scrolling content pass behind the fade overlay.
-                // The root's top padding keeps the first row crisp at rest.
+            // Fade only the scrolling children, never the shared screen background.
+            (fadingContent.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
                 topMargin = top
                 height = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
-            }.also { scroll.layoutParams = it }
-            (topFade.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
-                topMargin = top
-            }.also { topFade.layoutParams = it }
+            }.also { fadingContent.layoutParams = it }
         }
         screen.addView(pageContent, android.widget.FrameLayout.LayoutParams(
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
